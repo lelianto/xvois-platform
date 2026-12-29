@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Marrow Point Harbor Hotel — Rooms</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "HotelRoom",
+        "name": "Harbor View Double",
+        "description": "Double bed with a view of the harbor.",
+        "sku": "HVD-01",
+        "offers": {
+          "@type": "Offer",
+          "price": "120.00",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/InStock",
+          "priceSpecification": { "@type": "UnitPriceSpecification", "unitText": "per night" },
+          "valueAddedTaxIncluded": true
+        }
+      },
+      {
+        "@type": "Product",
+        "name": "Harbor Suite",
+        "description": "Corner suite with a balcony.",
+        "gtin13": "4006381333931",
+        "offers": {
+          "@type": "AggregateOffer",
+          "lowPrice": "180",
+          "highPrice": "220",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/InStock"
+        }
+      },
+      {
+        "@type": "Service",
+        "name": "Airport shuttle",
+        "description": "Shared van to and from the airport.",
+        "offers": [
+          {
+            "@type": "Offer",
+            "price": 25,
+            "priceCurrency": "USD",
+            "priceSpecification": { "@type": "UnitPriceSpecification", "unitText": "per person" }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <h1>Rooms</h1>
+</body>
+</html>

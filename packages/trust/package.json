@@ -1,0 +1,17 @@
+{
+  "name": "@xvois/trust",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./canonical": "./src/canonical.ts"
+  },
+  "dependencies": {
+    "@xvois/compiler": "*",
+    "@xvois/store": "*",
+    "@xvois/shared": "*",
+    "tldts": "^7.6.10",
+    "zod": "^4.6.7"
+  }
+}

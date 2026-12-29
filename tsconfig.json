@@ -1,0 +1,17 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/shared" },
+    { "path": "packages/compiler" },
+    { "path": "packages/trust" },
+    { "path": "packages/store" },
+    { "path": "packages/commerce" },
+    { "path": "packages/identity" },
+    { "path": "packages/ai" },
+    { "path": "packages/protocol-adapters" },
+    { "path": "packages/runtime" },
+    { "path": "packages/onboarding" },
+    { "path": "packages/control-plane" },
+    { "path": "apps/cli" }
+  ]
+}

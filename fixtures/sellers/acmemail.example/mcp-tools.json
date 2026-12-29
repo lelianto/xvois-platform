@@ -1,0 +1,168 @@
+{
+  "server": {
+    "name": "acmemail_example",
+    "version": "0.2.0"
+  },
+  "tools": [
+    {
+      "name": "read_id",
+      "title": "Read AcmeMail | API Email Transaksional Indonesia",
+      "description": "Read the public content of AcmeMail | API Email Transaksional Indonesia (https://acmemail.example/id) and answer questions about it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "What the visitor wants to know."
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "Grounded answer built only from page content."
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "Page URL the answer comes from."
+          }
+        },
+        "required": [
+          "answer",
+          "sourceUrl"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "read_id_pricing",
+      "title": "Read Harga API Email Transaksional | AcmeMail",
+      "description": "Read the public content of Harga API Email Transaksional | AcmeMail (https://acmemail.example/id/pricing) and answer questions about it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "What the visitor wants to know."
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "Grounded answer built only from page content."
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "Page URL the answer comes from."
+          }
+        },
+        "required": [
+          "answer",
+          "sourceUrl"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "read_pricing",
+      "title": "Read Pricing | AcmeMail",
+      "description": "Read the public content of Pricing | AcmeMail (https://acmemail.example/pricing) and answer questions about it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "What the visitor wants to know."
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "Grounded answer built only from page content."
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "Page URL the answer comes from."
+          }
+        },
+        "required": [
+          "answer",
+          "sourceUrl"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "read_site_overview",
+      "title": "Read site overview",
+      "description": "Read the public content of AcmeMail | Transactional email API for your app and answer questions about it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "What the visitor wants to know."
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "Grounded answer built only from page content."
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "Page URL the answer comes from."
+          }
+        },
+        "required": [
+          "answer",
+          "sourceUrl"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    }
+  ]
+}

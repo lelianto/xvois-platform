@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: bash scripts/test-deploy-web.sh
+      - run: npm run verify
+      - run: npm run build:web
+      - run: npm run test:web
+
+  firestore-emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Version, checksum, and URL come from firebase-tools 15. Emulator 1.23.0 and later need Java 25.
+      EMULATOR_VERSION: "1.22.0"
+      EMULATOR_SHA256: 9b6498b7f62714d67f48f59b3818883cd682dbcd46b9f59511de81c97bb5166c
+      FIRESTORE_EMULATOR_HOST: 127.0.0.1:8791
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: npm ci
+      - name: Start the Firestore emulator
+        run: |
+          jar="$RUNNER_TEMP/firestore-emulator.jar"
+          curl -fsS --retry 3 -o "$jar" "https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v$EMULATOR_VERSION.jar"
+          echo "$EMULATOR_SHA256  $jar" | sha256sum -c
+          nohup java -jar "$jar" --host 127.0.0.1 --port 8791 > "$RUNNER_TEMP/firestore-emulator.log" 2>&1 &
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors "http://$FIRESTORE_EMULATOR_HOST/"
+      - run: npx vitest run packages/store
+      # The whole way of an owner in Chrome, on the store that Cloud Run uses.
+      - run: npm run build:web
+      - run: npm run test:web -- apps/web/e2e/owner-journey.test.ts
+      - if: failure()
+        run: cat "$RUNNER_TEMP/firestore-emulator.log"

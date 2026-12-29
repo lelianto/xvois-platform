@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "rootDir": "src", "outDir": "dist" },
+  "include": ["src"],
+  "references": [
+    { "path": "../../packages/shared" },
+    { "path": "../../packages/compiler" },
+    { "path": "../../packages/control-plane" },
+    { "path": "../../packages/trust" },
+    { "path": "../../packages/ai" },
+    { "path": "../../packages/protocol-adapters" },
+    { "path": "../../packages/runtime" },
+    { "path": "../../packages/onboarding" }
+  ]
+}

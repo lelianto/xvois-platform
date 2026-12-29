@@ -1,0 +1,43 @@
+{
+  "name": "xvois",
+  "private": true,
+  "version": "0.2.0",
+  "description": "XVOIS - website-to-agent compiler and runtime ecosystem",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "build:web": "npm run build -w @xvois/web",
+    "typecheck": "tsc -b && npm run typecheck -w @xvois/web",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm test",
+    "test": "vitest run",
+    "test:web": "vitest run --config vitest.e2e.config.ts",
+    "test:web:provider": "tsx scripts/smoke-home-provider.mts",
+    "test:web:seller": "tsx scripts/smoke-seller-interop.mts",
+    "xvois:quote": "tsx scripts/check-quote-contract.mts",
+    "xvois": "tsx apps/cli/src/main.ts",
+    "web": "npm run dev -w @xvois/web"
+  },
+  "devDependencies": {
+    "@a2a-js/sdk": "1.3.0",
+    "@biomejs/biome": "^2.6.11",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

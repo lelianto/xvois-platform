@@ -1,0 +1,170 @@
+{
+  "brand": "AcmeMail | Transactional email API for your app",
+  "name": "acmemail_example",
+  "front_man": "acmemail_example_assistant",
+  "hocon": "acmemail_example.network.json",
+  "networks": [
+    {
+      "name": "acmemail_example",
+      "front_man": "acmemail_example_assistant",
+      "hocon": "acmemail_example.network.json",
+      "description": "Ask about AcmeMail | Transactional email API for your app using its published services, prices, and available actions.",
+      "tags": [
+        "agentified-website",
+        "xvois"
+      ],
+      "sample_queries": [
+        "What does AcmeMail | Transactional email API for your app offer?",
+        "What does it cost?",
+        "Which prices need a custom quote?"
+      ]
+    }
+  ],
+  "metadata": {
+    "description": "AcmeMail | Transactional email API for your app",
+    "generator": "xvois-compiler/0.2.0"
+  },
+  "llm_router": {
+    "base_url": "https://api.deepseek.com",
+    "byok_router": "https://api.deepseek.com",
+    "mock": false
+  },
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls partner networks only after the visitor agrees and the origin is listed in allowed_peers."
+  },
+  "allowed_peers": [],
+  "actions": {
+    "version": 1,
+    "agentTools": [
+      "list_published_offers"
+    ]
+  },
+  "xvois": {
+    "schemaVersion": "0.2.0",
+    "compilerVersion": "0.2.0",
+    "bundleVersion": "0.2.0",
+    "generatedAt": "2026-12-23T07:17:00.236Z",
+    "site": {
+      "url": "https://acmemail.example/",
+      "title": "AcmeMail | Transactional email API for your app"
+    },
+    "capabilities": [
+      {
+        "id": "open_site_page",
+        "status": "verified",
+        "riskLevel": "low",
+        "source": "html",
+        "confidence": 0.8,
+        "permissions": [
+          "site:read"
+        ],
+        "execution": "html-navigate",
+        "verification": "navigation_list"
+      },
+      {
+        "id": "quote_offer_grow",
+        "status": "verified",
+        "riskLevel": "low",
+        "source": "page_table",
+        "confidence": 0.7,
+        "permissions": [
+          "site:quote"
+        ],
+        "execution": "offer_pricer",
+        "verification": "manual_review"
+      },
+      {
+        "id": "quote_offer_scale",
+        "status": "verified",
+        "riskLevel": "low",
+        "source": "page_table",
+        "confidence": 0.7,
+        "permissions": [
+          "site:quote"
+        ],
+        "execution": "offer_pricer",
+        "verification": "manual_review"
+      },
+      {
+        "id": "quote_offer_start",
+        "status": "verified",
+        "riskLevel": "low",
+        "source": "page_table",
+        "confidence": 0.7,
+        "permissions": [
+          "site:quote"
+        ],
+        "execution": "offer_pricer",
+        "verification": "manual_review"
+      },
+      {
+        "id": "read_id",
+        "status": "verified",
+        "riskLevel": "low",
+        "source": "html",
+        "confidence": 0.85,
+        "permissions": [
+          "site:read"
+        ],
+        "execution": "html-read",
+        "verification": "read_text"
+      },
+      {
+        "id": "read_id_pricing",
+        "status": "verified",
+        "riskLevel": "low",
+        "source": "html",
+        "confidence": 0.85,
+        "permissions": [
+          "site:read"
+        ],
+        "execution": "html-read",
+        "verification": "read_text"
+      },
+      {
+        "id": "read_pricing",
+        "status": "verified",
+        "riskLevel": "low",
+        "source": "html",
+        "confidence": 0.85,
+        "permissions": [
+          "site:read"
+        ],
+        "execution": "html-read",
+        "verification": "read_text"
+      },
+      {
+        "id": "read_site_overview",
+        "status": "verified",
+        "riskLevel": "low",
+        "source": "html",
+        "confidence": 0.9,
+        "permissions": [
+          "site:read"
+        ],
+        "execution": "html-read",
+        "verification": "read_text"
+      }
+    ],
+    "heldBack": [
+      {
+        "id": "quote_offer_contact_us_for_custom_pricing",
+        "status": "discovered",
+        "riskLevel": "low"
+      }
+    ],
+    "offers": {
+      "schemaVersion": "0.2.0",
+      "count": 4,
+      "ids": [
+        "offer_contact_us_for_custom_pricing",
+        "offer_grow",
+        "offer_scale",
+        "offer_start"
+      ],
+      "quoteOnly": 1
+    }
+  }
+}

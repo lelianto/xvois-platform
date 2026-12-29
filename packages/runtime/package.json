@@ -1,0 +1,16 @@
+{
+  "name": "@xvois/runtime",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@xvois/ai": "*",
+    "@xvois/compiler": "*",
+    "@xvois/shared": "*",
+    "@xvois/trust": "*",
+    "zod": "^4.6.7"
+  }
+}

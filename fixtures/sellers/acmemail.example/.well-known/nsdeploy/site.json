@@ -1,0 +1,14 @@
+{
+  "generator": "xvois-compiler/0.2.0",
+  "site": {
+    "url": "https://acmemail.example/",
+    "title": "AcmeMail | Transactional email API for your app"
+  },
+  "networks": [
+    {
+      "name": "acmemail_example",
+      "manifest": "agent-manifest.json",
+      "network": "acmemail_example.network.json"
+    }
+  ]
+}

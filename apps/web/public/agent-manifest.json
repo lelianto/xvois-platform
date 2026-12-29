@@ -1,0 +1,133 @@
+{
+  "brand": "XVOIS",
+  "name": "xvois_com",
+  "front_man": "xvois_com_assistant",
+  "hocon": "xvois_com.network.json",
+  "networks": [
+    {
+      "name": "xvois_com",
+      "front_man": "xvois_com_assistant",
+      "hocon": "xvois_com.network.json",
+      "description": "Ask about XVOIS using its published services, prices, and available actions.",
+      "tags": [
+        "agentified-website",
+        "xvois"
+      ],
+      "sample_queries": [
+        "What does XVOIS offer?",
+        "What does it cost?",
+        "Which prices need a custom quote?"
+      ]
+    }
+  ],
+  "metadata": {
+    "description": "XVOIS",
+    "generator": "xvois-compiler/0.2.0"
+  },
+  "llm_router": {
+    "base_url": "https://api.deepseek.com",
+    "byok_router": "https://api.deepseek.com",
+    "mock": false
+  },
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls partner networks only after the visitor agrees and the origin is listed in allowed_peers."
+  },
+  "allowed_peers": [],
+  "actions": {
+    "version": 1,
+    "agentTools": [
+      "list_published_offers",
+      "read_site_overview",
+      "request_quote",
+      "find_sellers",
+      "list_seller_offers",
+      "price_deal",
+      "request_deal"
+    ],
+    "effects": {
+      "read": [
+        "list_published_offers",
+        "read_site_overview",
+        "request_quote",
+        "find_sellers",
+        "list_seller_offers",
+        "price_deal"
+      ],
+      "irreversible": [
+        "request_deal"
+      ]
+    },
+    "bridge": "./bridge/action-bridge.html"
+  },
+  "xvois": {
+    "schemaVersion": "0.2.0",
+    "compilerVersion": "0.2.0",
+    "bundleVersion": "0.2.0",
+    "generatedAt": "2026-12-28T17:10:23.565Z",
+    "site": {
+      "url": "https://xvois.com/",
+      "title": "XVOIS"
+    },
+    "capabilities": [
+      {
+        "id": "open_site_page",
+        "status": "verified",
+        "riskLevel": "low",
+        "source": "html",
+        "confidence": 0.8,
+        "permissions": [
+          "site:read"
+        ],
+        "execution": "html-navigate",
+        "verification": "navigation_list"
+      },
+      {
+        "id": "read_site_overview",
+        "status": "verified",
+        "riskLevel": "low",
+        "source": "html",
+        "confidence": 0.9,
+        "permissions": [
+          "site:read"
+        ],
+        "execution": "html-read",
+        "verification": "read_text"
+      }
+    ],
+    "heldBack": [
+      {
+        "id": "a2a_list_offers",
+        "status": "needs_review",
+        "riskLevel": "medium"
+      },
+      {
+        "id": "a2a_request_quote",
+        "status": "needs_review",
+        "riskLevel": "medium"
+      },
+      {
+        "id": "api_gethealth",
+        "status": "needs_review",
+        "riskLevel": "low"
+      },
+      {
+        "id": "api_listagents",
+        "status": "needs_review",
+        "riskLevel": "low"
+      },
+      {
+        "id": "api_listsites",
+        "status": "needs_review",
+        "riskLevel": "low"
+      }
+    ],
+    "offers": {
+      "schemaVersion": "0.2.0",
+      "count": 0,
+      "ids": [],
+      "quoteOnly": 0
+    }
+  }
+}

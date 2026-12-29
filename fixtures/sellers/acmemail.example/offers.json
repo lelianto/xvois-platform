@@ -1,0 +1,206 @@
+[
+  {
+    "schemaVersion": "0.2.0",
+    "id": "offer_contact_us_for_custom_pricing",
+    "revision": 1,
+    "kind": "product",
+    "title": "Contact us for custom pricing",
+    "description": "More than 100,000 emails a month? Contact us for custom pricing",
+    "price": {
+      "priceType": "quote_only",
+      "billingUnit": "once",
+      "tax": {
+        "treatment": "excluded"
+      },
+      "fees": [
+        {
+          "kind": "payment_provider",
+          "label": "Payment provider fees",
+          "paidBy": "buyer"
+        }
+      ]
+    },
+    "availability": {
+      "state": "unknown",
+      "checkedAt": "2026-12-23T07:17:00.236Z"
+    },
+    "terms": {
+      "notes": []
+    },
+    "requestSchema": {},
+    "source": {
+      "adapter": "page_table",
+      "url": "https://acmemail.example/pricing",
+      "sourceKey": "Contact us for custom pricing"
+    },
+    "evidence": [
+      {
+        "type": "page",
+        "url": "https://acmemail.example/pricing",
+        "locator": "a[href=\"mailto:support@acmemail.example\"]",
+        "note": "Extracted from a custom pricing contact link; no number was invented.",
+        "observedAt": "2026-12-23T07:17:00.236Z"
+      }
+    ],
+    "confidence": 0.3,
+    "observedAt": "2026-12-23T07:17:00.236Z",
+    "validUntil": "2027-01-22T07:17:00.236Z",
+    "status": "discovered"
+  },
+  {
+    "schemaVersion": "0.2.0",
+    "id": "offer_grow",
+    "revision": 1,
+    "kind": "product",
+    "title": "Grow",
+    "description": "50,000 emails, Rp6.98 per email, Top up",
+    "price": {
+      "priceType": "fixed",
+      "billingUnit": "once",
+      "amount": {
+        "amount": 349000,
+        "currency": "IDR"
+      },
+      "tax": {
+        "treatment": "excluded"
+      },
+      "fees": [
+        {
+          "kind": "payment_provider",
+          "label": "Payment provider fees",
+          "paidBy": "buyer"
+        }
+      ]
+    },
+    "availability": {
+      "state": "unknown",
+      "checkedAt": "2026-12-23T07:17:00.236Z"
+    },
+    "terms": {
+      "notes": []
+    },
+    "requestSchema": {},
+    "source": {
+      "adapter": "page_table",
+      "url": "https://acmemail.example/",
+      "sourceKey": "Grow"
+    },
+    "evidence": [
+      {
+        "type": "page",
+        "url": "https://acmemail.example/",
+        "locator": "[data-package=\"tumbuh\"]",
+        "note": "Extracted from a structured price card.",
+        "observedAt": "2026-12-23T07:17:00.236Z"
+      }
+    ],
+    "confidence": 0.7,
+    "observedAt": "2026-12-23T07:17:00.236Z",
+    "validUntil": "2027-01-22T12:56:32.809Z",
+    "status": "owner_confirmed"
+  },
+  {
+    "schemaVersion": "0.2.0",
+    "id": "offer_scale",
+    "revision": 1,
+    "kind": "product",
+    "title": "Scale",
+    "description": "100,000 emails, Rp6.79 per email, Top up",
+    "price": {
+      "priceType": "fixed",
+      "billingUnit": "once",
+      "amount": {
+        "amount": 679000,
+        "currency": "IDR"
+      },
+      "tax": {
+        "treatment": "excluded"
+      },
+      "fees": [
+        {
+          "kind": "payment_provider",
+          "label": "Payment provider fees",
+          "paidBy": "buyer"
+        }
+      ]
+    },
+    "availability": {
+      "state": "unknown",
+      "checkedAt": "2026-12-23T07:17:00.236Z"
+    },
+    "terms": {
+      "notes": []
+    },
+    "requestSchema": {},
+    "source": {
+      "adapter": "page_table",
+      "url": "https://acmemail.example/",
+      "sourceKey": "Scale"
+    },
+    "evidence": [
+      {
+        "type": "page",
+        "url": "https://acmemail.example/",
+        "locator": "[data-package=\"skala\"]",
+        "note": "Extracted from a structured price card.",
+        "observedAt": "2026-12-23T07:17:00.236Z"
+      }
+    ],
+    "confidence": 0.7,
+    "observedAt": "2026-12-23T07:17:00.236Z",
+    "validUntil": "2027-01-22T12:56:36.087Z",
+    "status": "owner_confirmed"
+  },
+  {
+    "schemaVersion": "0.2.0",
+    "id": "offer_start",
+    "revision": 1,
+    "kind": "product",
+    "title": "Start",
+    "description": "10,000 emails, Rp9.9 per email, Top up",
+    "price": {
+      "priceType": "fixed",
+      "billingUnit": "once",
+      "amount": {
+        "amount": 99000,
+        "currency": "IDR"
+      },
+      "tax": {
+        "treatment": "excluded"
+      },
+      "fees": [
+        {
+          "kind": "payment_provider",
+          "label": "Payment provider fees",
+          "paidBy": "buyer"
+        }
+      ]
+    },
+    "availability": {
+      "state": "unknown",
+      "checkedAt": "2026-12-23T07:17:00.236Z"
+    },
+    "terms": {
+      "notes": []
+    },
+    "requestSchema": {},
+    "source": {
+      "adapter": "page_table",
+      "url": "https://acmemail.example/",
+      "sourceKey": "Start"
+    },
+    "evidence": [
+      {
+        "type": "page",
+        "url": "https://acmemail.example/",
+        "locator": "[data-package=\"mulai\"]",
+        "note": "Extracted from a structured price card.",
+        "observedAt": "2026-12-23T07:17:00.236Z"
+      }
+    ],
+    "confidence": 0.7,
+    "observedAt": "2026-12-23T07:17:00.236Z",
+    "validUntil": "2027-01-22T12:56:29.794Z",
+    "status": "owner_confirmed"
+  }
+]

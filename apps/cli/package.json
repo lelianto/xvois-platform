@@ -1,0 +1,22 @@
+{
+  "name": "@xvois/cli",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "xvois": "./src/main.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@xvois/ai": "*",
+    "@xvois/compiler": "*",
+    "@xvois/control-plane": "*",
+    "@xvois/onboarding": "*",
+    "@xvois/protocol-adapters": "*",
+    "@xvois/runtime": "*",
+    "@xvois/shared": "*",
+    "@xvois/trust": "*"
+  }
+}

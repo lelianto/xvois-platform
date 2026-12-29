@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XVOIS Runtime</title>
+  <style>
+    @font-face { font-family: "Mona Sans"; src: url("/fonts/mona-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 200 900; font-style: normal; font-display: swap; }
+
+    /* The same values as apps/web/app/globals.css. This page is served on its own, so it keeps a copy. */
+    :root {
+      color-scheme: light;
+      --surface: #ffffff;
+      --canvas: #f3f6f6;
+      --stage: #e5eff8;
+      --ink: #10252b;
+      --muted: #536167;
+      --line: #dbe3e4;
+      --line-strong: #7d8f94;
+      --teal: #00697a;
+      --teal-ink: #0f4b55;
+      --teal-tint: #e2f3f4;
+      --copper: #8a4b12;
+      --copper-tint: #fbf0e2;
+      --danger: #b3261e;
+      --danger-tint: #fceeed;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--surface); color: var(--ink); font-family: "Mona Sans", ui-sans-serif, system-ui, sans-serif; font-size: 15px; line-height: 1.55; }
+    main { max-width: 860px; margin: 0 auto; padding: 26px 16px 64px; }
+    h1 { font-family: "Mona Sans", ui-sans-serif, system-ui, sans-serif; font-size: 34px; line-height: 1.1; font-weight: 500; letter-spacing: -0.035em; margin: 0 0 4px; }
+    h2 { font-family: "Mona Sans", ui-sans-serif, system-ui, sans-serif; font-size: 17px; font-weight: 600; margin: 0 0 10px; }
+    p { margin: 0; }
+    .brand { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .brand strong { font-family: "Mona Sans", ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.02em; color: var(--teal); }
+    .brand span { font-size: 13px; color: var(--muted); }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .card { background: var(--surface); box-shadow: 0 0 0 1px rgb(16 37 43 / 0.07), 0 1px 2px rgb(16 37 43 / 0.05), 0 8px 24px rgb(16 37 43 / 0.06); border-radius: 24px; padding: 20px; margin-top: 14px; }
+    .caps { display: grid; gap: 8px; }
+    .cap { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 10px 12px; cursor: pointer; font: inherit; color: inherit; transition: border-color 0.15s ease, background 0.15s ease; }
+    .cap:hover { border-color: var(--line-strong); }
+    .cap[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+    .cap:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .cap strong { display: block; font-size: 15px; font-weight: 600; }
+    .cap span { font-size: 13px; color: var(--muted); }
+    .field { margin-top: 12px; }
+    .field:first-child { margin-top: 0; }
+    label, .field-label { display: block; font-size: 13px; font-weight: 500; color: var(--ink); margin: 0 0 6px; }
+    textarea, input { width: 100%; font: inherit; font-size: 16px; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: #fff; color: var(--ink); }
+    textarea { min-height: 80px; resize: vertical; line-height: 1.5; }
+    textarea:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-color: var(--ink); }
+    input::placeholder, textarea::placeholder { color: var(--muted); }
+    @media (min-width: 640px) { textarea, input { font-size: 15px; min-height: 40px; } }
+    .arg-field { margin-top: 12px; }
+    .arg-field small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); margin-top: 4px; }
+    .select-wrap { position: relative; display: inline-block; max-width: 100%; }
+    .select-trigger { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: #fff; color: var(--ink); font: inherit; font-size: 16px; font-weight: 500; cursor: pointer; text-align: left; }
+    .select-trigger:hover { border-color: var(--line-strong); }
+    .select-trigger:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-color: var(--ink); }
+    .select-trigger[aria-expanded="true"] { border-color: var(--ink); }
+    .select-trigger:disabled { opacity: 0.55; cursor: not-allowed; }
+    .select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .select-chevron { width: 14px; height: 14px; flex: none; color: var(--muted); transition: transform 0.15s ease; }
+    .select-trigger[aria-expanded="true"] .select-chevron { transform: rotate(180deg); }
+    .select-menu { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; min-width: 100%; width: max-content; max-width: min(320px, 86vw); padding: 5px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; box-shadow: 0 10px 28px rgb(16 37 43 / 0.18); display: grid; gap: 2px; }
+    .select-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; }
+    .select-option:hover, .select-option:focus-visible { background: var(--canvas); outline: none; }
+    .select-option[aria-selected="true"] { color: var(--teal-ink); }
+    .select-check { width: 14px; height: 14px; flex: none; opacity: 0; color: var(--teal); }
+    .select-option[aria-selected="true"] .select-check { opacity: 1; }
+    @media (min-width: 640px) { .select-trigger { font-size: 15px; min-height: 40px; } }
+    button.run { margin-top: 16px; width: 100%; min-height: 46px; font: inherit; font-size: 15px; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; cursor: pointer; transition: background 0.15s ease; }
+    button.run:hover { background: var(--teal-ink); }
+    button.run:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    button.run:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
+    pre.answer { white-space: pre-wrap; word-break: break-word; margin: 0; font: inherit; line-height: 1.55; }
+    .status { margin-top: 10px; font-size: 13px; min-height: 18px; overflow-wrap: anywhere; }
+    .status.err { color: var(--danger); }
+    .status.ok { color: var(--teal-ink); }
+    ol.events { margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
+    ol.events li { margin-bottom: 4px; overflow-wrap: anywhere; }
+    code { background: var(--canvas); padding: 1px 5px; border-radius: 4px; font-size: 13px; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+    @media (min-width: 640px) { button.run { width: auto; min-width: 180px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand"><strong>XVOIS</strong><span>Runtime</span></div>
+    <h1>XVOIS Runtime</h1>
+    <p class="muted" id="site-line">Loading bundle...</p>
+
+    <section class="card">
+      <h2>Published read capabilities</h2>
+      <div class="caps" id="capability-list"></div>
+      <p class="muted" id="capability-note"></p>
+    </section>
+
+    <section class="card">
+      <h2>Ask the website</h2>
+      <div id="question-field">
+        <label for="question">Question</label>
+        <textarea id="question" data-agent-check="input" placeholder="Example: What are the room prices?"></textarea>
+      </div>
+      <div id="api-args" hidden></div>
+      <div class="field">
+        <label for="access-token">XVOIS access token (only if the server requires one)</label>
+        <input id="access-token" type="password" autocomplete="off" spellcheck="false" placeholder="Optional">
+      </div>
+      <div class="field">
+        <span class="field-label" id="provider-label">Provider</span>
+        <div id="provider-select"></div>
+      </div>
+      <div class="field">
+        <label for="api-key" id="api-key-label">DeepSeek API key (kept in this tab only, never sent to the XVOIS server)</label>
+        <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..." data-agent-check="key">
+      </div>
+      <div class="field">
+        <label for="model-trigger" id="model-label">Model</label>
+        <div id="model-select"></div>
+      </div>
+      <button class="run" id="run" type="button" disabled data-agent-check="send">Run capability</button>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>Answer</h2>
+      <pre class="answer" id="answer">No answer yet.</pre>
+      <p class="muted" id="source"></p>
+    </section>
+
+    <section class="card">
+      <h2>Execution log</h2>
+      <ol class="events" id="events"></ol>
+    </section>
+  </main>
+  <script src="/runtime.js"></script>
+</body>
+</html>

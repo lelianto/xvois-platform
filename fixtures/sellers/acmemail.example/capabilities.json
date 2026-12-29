@@ -1,0 +1,722 @@
+{
+  "schemaVersion": "0.2.0",
+  "bundleVersion": "0.2.0",
+  "generatedAt": "2026-12-23T07:17:00.236Z",
+  "published": [
+    {
+      "irVersion": "0.3.0",
+      "id": "open_site_page",
+      "name": "Open a site page",
+      "description": "Navigate to a public page linked from the start page.",
+      "version": "0.1.0",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "enum": [
+              "/",
+              "/pricing",
+              "/docs",
+              "/blog",
+              "/about",
+              "/login",
+              "/signup",
+              "/transactional-email"
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "Grounded answer built only from page content."
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "Page URL the answer comes from."
+          }
+        },
+        "required": [
+          "answer",
+          "sourceUrl"
+        ]
+      },
+      "invocation": {
+        "kind": "navigate",
+        "pageUrl": "https://acmemail.example/"
+      },
+      "preconditions": [
+        "The requested path was linked from the start page."
+      ],
+      "permissions": [
+        {
+          "scope": "site:read",
+          "reason": "Navigates to public pages.",
+          "requiresApproval": false
+        }
+      ],
+      "riskLevel": "low",
+      "evidence": [
+        {
+          "type": "dom",
+          "url": "https://acmemail.example/",
+          "locator": "a[href=\"/\"]",
+          "note": "Observed link \"acmemail\" to /.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "dom",
+          "url": "https://acmemail.example/",
+          "locator": "a[href=\"/pricing\"]",
+          "note": "Observed link \"Pricing\" to /pricing.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "dom",
+          "url": "https://acmemail.example/",
+          "locator": "a[href=\"/docs\"]",
+          "note": "Observed link \"Docs\" to /docs.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "dom",
+          "url": "https://acmemail.example/",
+          "locator": "a[href=\"/blog\"]",
+          "note": "Observed link \"Blog\" to /blog.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "dom",
+          "url": "https://acmemail.example/",
+          "locator": "a[href=\"/about\"]",
+          "note": "Observed link \"About\" to /about.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "dom",
+          "url": "https://acmemail.example/",
+          "locator": "a[href=\"/login\"]",
+          "note": "Observed link \"Log in\" to /login.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "dom",
+          "url": "https://acmemail.example/",
+          "locator": "a[href=\"/signup\"]",
+          "note": "Observed link \"Create account\" to /signup.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "dom",
+          "url": "https://acmemail.example/",
+          "locator": "a[href=\"/transactional-email\"]",
+          "note": "Observed link \"More on transactional email\" to /transactional-email.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "test",
+          "url": "https://acmemail.example/",
+          "note": "Navigation target list has 8 observed paths.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        }
+      ],
+      "source": {
+        "adapter": "html",
+        "url": "https://acmemail.example/",
+        "note": "Links found in the start page HTML."
+      },
+      "confidence": 0.8,
+      "execution": {
+        "adapter": "html-navigate",
+        "params": {
+          "pageUrl": "https://acmemail.example/"
+        }
+      },
+      "verification": {
+        "strategy": "navigation_list",
+        "description": "Check that every allowed path was observed as a link on the start page."
+      },
+      "status": "verified"
+    },
+    {
+      "irVersion": "0.3.0",
+      "id": "quote_offer_grow",
+      "name": "Quote Grow",
+      "description": "Return a price for Grow.",
+      "version": "0.1.0",
+      "inputSchema": {},
+      "outputSchema": {
+        "$ref": "xvois://quote/0.2.0"
+      },
+      "invocation": {
+        "kind": "quote",
+        "offerId": "offer_grow"
+      },
+      "preconditions": [
+        "Offer offer_grow is enabled and not stale."
+      ],
+      "permissions": [
+        {
+          "scope": "site:quote",
+          "reason": "Return a price for an offer",
+          "requiresApproval": false
+        }
+      ],
+      "riskLevel": "low",
+      "evidence": [
+        {
+          "type": "page",
+          "url": "https://acmemail.example/",
+          "locator": "[data-package=\"tumbuh\"]",
+          "note": "Extracted from a structured price card.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "owner",
+          "url": "https://acmemail.example/",
+          "note": "Owner AcmeMail approved quote_offer_grow for acmemail.example (fingerprint 874c37cd3a85).",
+          "observedAt": "2026-12-23T12:56:32.809Z"
+        },
+        {
+          "type": "test",
+          "url": "https://acmemail.example/",
+          "note": "Priced one unit at 349000 IDR (indicative).",
+          "observedAt": "2026-12-23T12:56:32.809Z"
+        }
+      ],
+      "source": {
+        "adapter": "page_table",
+        "url": "https://acmemail.example/",
+        "note": "Quote capability for offer_grow."
+      },
+      "confidence": 0.7,
+      "execution": {
+        "adapter": "offer_pricer",
+        "params": {
+          "offerId": "offer_grow"
+        }
+      },
+      "verification": {
+        "strategy": "manual_review",
+        "description": "Quote totals and signature are checked by the deterministic quote validator."
+      },
+      "status": "verified"
+    },
+    {
+      "irVersion": "0.3.0",
+      "id": "quote_offer_scale",
+      "name": "Quote Scale",
+      "description": "Return a price for Scale.",
+      "version": "0.1.0",
+      "inputSchema": {},
+      "outputSchema": {
+        "$ref": "xvois://quote/0.2.0"
+      },
+      "invocation": {
+        "kind": "quote",
+        "offerId": "offer_scale"
+      },
+      "preconditions": [
+        "Offer offer_scale is enabled and not stale."
+      ],
+      "permissions": [
+        {
+          "scope": "site:quote",
+          "reason": "Return a price for an offer",
+          "requiresApproval": false
+        }
+      ],
+      "riskLevel": "low",
+      "evidence": [
+        {
+          "type": "page",
+          "url": "https://acmemail.example/",
+          "locator": "[data-package=\"skala\"]",
+          "note": "Extracted from a structured price card.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "owner",
+          "note": "Owner AcmeMail approved quote_offer_scale for acmemail.example (fingerprint 514b5c1658c6).",
+          "observedAt": "2026-12-23T12:56:36.087Z",
+          "url": "https://acmemail.example/"
+        },
+        {
+          "type": "test",
+          "note": "Priced one unit at 679000 IDR (indicative).",
+          "observedAt": "2026-12-23T12:56:36.087Z",
+          "url": "https://acmemail.example/"
+        }
+      ],
+      "source": {
+        "adapter": "page_table",
+        "url": "https://acmemail.example/",
+        "note": "Quote capability for offer_scale."
+      },
+      "confidence": 0.7,
+      "execution": {
+        "adapter": "offer_pricer",
+        "params": {
+          "offerId": "offer_scale"
+        }
+      },
+      "verification": {
+        "strategy": "manual_review",
+        "description": "Quote totals and signature are checked by the deterministic quote validator."
+      },
+      "status": "verified"
+    },
+    {
+      "irVersion": "0.3.0",
+      "id": "quote_offer_start",
+      "name": "Quote Start",
+      "description": "Return a price for Start.",
+      "version": "0.1.0",
+      "inputSchema": {},
+      "outputSchema": {
+        "$ref": "xvois://quote/0.2.0"
+      },
+      "invocation": {
+        "kind": "quote",
+        "offerId": "offer_start"
+      },
+      "preconditions": [
+        "Offer offer_start is enabled and not stale."
+      ],
+      "permissions": [
+        {
+          "scope": "site:quote",
+          "reason": "Return a price for an offer",
+          "requiresApproval": false
+        }
+      ],
+      "riskLevel": "low",
+      "evidence": [
+        {
+          "type": "page",
+          "url": "https://acmemail.example/",
+          "locator": "[data-package=\"mulai\"]",
+          "note": "Extracted from a structured price card.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "owner",
+          "url": "https://acmemail.example/",
+          "note": "Owner AcmeMail approved quote_offer_start for acmemail.example (fingerprint 3a72e6ca8d24).",
+          "observedAt": "2026-12-23T12:56:29.794Z"
+        },
+        {
+          "type": "test",
+          "url": "https://acmemail.example/",
+          "note": "Priced one unit at 99000 IDR (indicative).",
+          "observedAt": "2026-12-23T12:56:29.794Z"
+        }
+      ],
+      "source": {
+        "adapter": "page_table",
+        "url": "https://acmemail.example/",
+        "note": "Quote capability for offer_start."
+      },
+      "confidence": 0.7,
+      "execution": {
+        "adapter": "offer_pricer",
+        "params": {
+          "offerId": "offer_start"
+        }
+      },
+      "verification": {
+        "strategy": "manual_review",
+        "description": "Quote totals and signature are checked by the deterministic quote validator."
+      },
+      "status": "verified"
+    },
+    {
+      "irVersion": "0.3.0",
+      "id": "read_id",
+      "name": "Read AcmeMail | API Email Transaksional Indonesia",
+      "description": "Read the public content of AcmeMail | API Email Transaksional Indonesia (https://acmemail.example/id) and answer questions about it.",
+      "version": "0.1.0",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "What the visitor wants to know."
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "Grounded answer built only from page content."
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "Page URL the answer comes from."
+          }
+        },
+        "required": [
+          "answer",
+          "sourceUrl"
+        ]
+      },
+      "invocation": {
+        "kind": "read_page",
+        "pageUrl": "https://acmemail.example/id"
+      },
+      "preconditions": [
+        "The page is publicly reachable."
+      ],
+      "permissions": [
+        {
+          "scope": "site:read",
+          "reason": "Reads public page content.",
+          "requiresApproval": false
+        }
+      ],
+      "riskLevel": "low",
+      "evidence": [
+        {
+          "type": "page",
+          "url": "https://acmemail.example/id",
+          "note": "Observed page \"AcmeMail | API Email Transaksional Indonesia\" with 13 headings and 4664 characters of text.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "test",
+          "url": "https://acmemail.example/id",
+          "note": "Read page \"AcmeMail | API Email Transaksional Indonesia\" with 4664 characters of text.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        }
+      ],
+      "source": {
+        "adapter": "html",
+        "url": "https://acmemail.example/id",
+        "note": "Crawled page linked from the start page or sitemap."
+      },
+      "confidence": 0.85,
+      "execution": {
+        "adapter": "html-read",
+        "params": {
+          "pageUrl": "https://acmemail.example/id"
+        }
+      },
+      "verification": {
+        "strategy": "read_text",
+        "description": "Fetch the page, extract readable text, and verify the model answer names the same source URL."
+      },
+      "status": "verified"
+    },
+    {
+      "irVersion": "0.3.0",
+      "id": "read_id_pricing",
+      "name": "Read Harga API Email Transaksional | AcmeMail",
+      "description": "Read the public content of Harga API Email Transaksional | AcmeMail (https://acmemail.example/id/pricing) and answer questions about it.",
+      "version": "0.1.0",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "What the visitor wants to know."
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "Grounded answer built only from page content."
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "Page URL the answer comes from."
+          }
+        },
+        "required": [
+          "answer",
+          "sourceUrl"
+        ]
+      },
+      "invocation": {
+        "kind": "read_page",
+        "pageUrl": "https://acmemail.example/id/pricing"
+      },
+      "preconditions": [
+        "The page is publicly reachable."
+      ],
+      "permissions": [
+        {
+          "scope": "site:read",
+          "reason": "Reads public page content.",
+          "requiresApproval": false
+        }
+      ],
+      "riskLevel": "low",
+      "evidence": [
+        {
+          "type": "page",
+          "url": "https://acmemail.example/id/pricing",
+          "note": "Observed page \"Harga API Email Transaksional | AcmeMail\" with 7 headings and 4043 characters of text.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "test",
+          "url": "https://acmemail.example/id/pricing",
+          "note": "Read page \"Harga API Email Transaksional | AcmeMail\" with 4043 characters of text.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        }
+      ],
+      "source": {
+        "adapter": "html",
+        "url": "https://acmemail.example/id/pricing",
+        "note": "Crawled page linked from the start page or sitemap."
+      },
+      "confidence": 0.85,
+      "execution": {
+        "adapter": "html-read",
+        "params": {
+          "pageUrl": "https://acmemail.example/id/pricing"
+        }
+      },
+      "verification": {
+        "strategy": "read_text",
+        "description": "Fetch the page, extract readable text, and verify the model answer names the same source URL."
+      },
+      "status": "verified"
+    },
+    {
+      "irVersion": "0.3.0",
+      "id": "read_pricing",
+      "name": "Read Pricing | AcmeMail",
+      "description": "Read the public content of Pricing | AcmeMail (https://acmemail.example/pricing) and answer questions about it.",
+      "version": "0.1.0",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "What the visitor wants to know."
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "Grounded answer built only from page content."
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "Page URL the answer comes from."
+          }
+        },
+        "required": [
+          "answer",
+          "sourceUrl"
+        ]
+      },
+      "invocation": {
+        "kind": "read_page",
+        "pageUrl": "https://acmemail.example/pricing"
+      },
+      "preconditions": [
+        "The page is publicly reachable."
+      ],
+      "permissions": [
+        {
+          "scope": "site:read",
+          "reason": "Reads public page content.",
+          "requiresApproval": false
+        }
+      ],
+      "riskLevel": "low",
+      "evidence": [
+        {
+          "type": "page",
+          "url": "https://acmemail.example/pricing",
+          "note": "Observed page \"Pricing | AcmeMail\" with 7 headings and 3757 characters of text.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "test",
+          "url": "https://acmemail.example/pricing",
+          "note": "Read page \"Pricing | AcmeMail\" with 3757 characters of text.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        }
+      ],
+      "source": {
+        "adapter": "html",
+        "url": "https://acmemail.example/pricing",
+        "note": "Crawled page linked from the start page or sitemap."
+      },
+      "confidence": 0.85,
+      "execution": {
+        "adapter": "html-read",
+        "params": {
+          "pageUrl": "https://acmemail.example/pricing"
+        }
+      },
+      "verification": {
+        "strategy": "read_text",
+        "description": "Fetch the page, extract readable text, and verify the model answer names the same source URL."
+      },
+      "status": "verified"
+    },
+    {
+      "irVersion": "0.3.0",
+      "id": "read_site_overview",
+      "name": "Read site overview",
+      "description": "Read the public content of AcmeMail | Transactional email API for your app and answer questions about it.",
+      "version": "0.1.0",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "What the visitor wants to know."
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "Grounded answer built only from page content."
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "Page URL the answer comes from."
+          }
+        },
+        "required": [
+          "answer",
+          "sourceUrl"
+        ]
+      },
+      "invocation": {
+        "kind": "read_page",
+        "pageUrl": "https://acmemail.example/"
+      },
+      "preconditions": [
+        "The start page is publicly reachable."
+      ],
+      "permissions": [
+        {
+          "scope": "site:read",
+          "reason": "Reads public page content.",
+          "requiresApproval": false
+        }
+      ],
+      "riskLevel": "low",
+      "evidence": [
+        {
+          "type": "page",
+          "url": "https://acmemail.example/",
+          "note": "Observed page \"AcmeMail | Transactional email API for your app\" with 13 headings.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        },
+        {
+          "type": "test",
+          "url": "https://acmemail.example/",
+          "note": "Read page \"AcmeMail | Transactional email API for your app\" with 4335 characters of text.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        }
+      ],
+      "source": {
+        "adapter": "html",
+        "url": "https://acmemail.example/",
+        "note": "Metadata, headings, and visible text of the start page."
+      },
+      "confidence": 0.9,
+      "execution": {
+        "adapter": "html-read",
+        "params": {
+          "pageUrl": "https://acmemail.example/"
+        }
+      },
+      "verification": {
+        "strategy": "read_text",
+        "description": "Fetch the page, extract readable text, and verify the model answer names the same source URL."
+      },
+      "status": "verified"
+    }
+  ],
+  "heldBack": [
+    {
+      "irVersion": "0.3.0",
+      "id": "quote_offer_contact_us_for_custom_pricing",
+      "name": "Quote Contact us for custom pricing",
+      "description": "Return a price for Contact us for custom pricing.",
+      "version": "0.1.0",
+      "inputSchema": {},
+      "outputSchema": {
+        "$ref": "xvois://quote/0.2.0"
+      },
+      "invocation": {
+        "kind": "quote",
+        "offerId": "offer_contact_us_for_custom_pricing"
+      },
+      "preconditions": [
+        "Offer offer_contact_us_for_custom_pricing is enabled and not stale."
+      ],
+      "permissions": [
+        {
+          "scope": "site:quote",
+          "reason": "Return a price for an offer",
+          "requiresApproval": false
+        }
+      ],
+      "riskLevel": "low",
+      "evidence": [
+        {
+          "type": "page",
+          "url": "https://acmemail.example/pricing",
+          "locator": "a[href=\"mailto:support@acmemail.example\"]",
+          "note": "Extracted from a custom pricing contact link; no number was invented.",
+          "observedAt": "2026-12-23T07:17:00.236Z"
+        }
+      ],
+      "source": {
+        "adapter": "page_table",
+        "url": "https://acmemail.example/pricing",
+        "note": "Quote capability for offer_contact_us_for_custom_pricing."
+      },
+      "confidence": 0.3,
+      "execution": {
+        "adapter": "owner_handler",
+        "params": {
+          "offerId": "offer_contact_us_for_custom_pricing"
+        }
+      },
+      "verification": {
+        "strategy": "manual_review",
+        "description": "Quote totals and signature are checked by the deterministic quote validator."
+      },
+      "status": "discovered"
+    }
+  ]
+}

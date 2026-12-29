@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "1",
+  "tools": [
+    {
+      "name": "read_id",
+      "description": "Read the public content of AcmeMail | API Email Transaksional Indonesia (https://acmemail.example/id) and answer questions about it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "What the visitor wants to know."
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      },
+      "capabilityId": "read_id",
+      "kind": "read_page"
+    },
+    {
+      "name": "read_id_pricing",
+      "description": "Read the public content of Harga API Email Transaksional | AcmeMail (https://acmemail.example/id/pricing) and answer questions about it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "What the visitor wants to know."
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      },
+      "capabilityId": "read_id_pricing",
+      "kind": "read_page"
+    },
+    {
+      "name": "read_pricing",
+      "description": "Read the public content of Pricing | AcmeMail (https://acmemail.example/pricing) and answer questions about it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "What the visitor wants to know."
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      },
+      "capabilityId": "read_pricing",
+      "kind": "read_page"
+    },
+    {
+      "name": "read_site_overview",
+      "description": "Read the public content of AcmeMail | Transactional email API for your app and answer questions about it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "What the visitor wants to know."
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      },
+      "capabilityId": "read_site_overview",
+      "kind": "read_page"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# Files not uploaded to Cloud Build
+.git/
+.github/
+node_modules/
+apps/web/node_modules/
+apps/web/.next/
+**/.next/
+**/*.tsbuildinfo
+.env
+.env.*
+coverage/
+.vow-data/
+.xvois-data/
+.cloud-attachments/
+.commandcode/
+.freebuff/
+.agents/
+.claude/
+.cursor/
+.windsurf/
+out/
+docs/
+fixtures/

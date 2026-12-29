@@ -1,0 +1,41 @@
+[
+  {
+    "offerId": "offer_start",
+    "approval": {
+      "capabilityId": "offer_start",
+      "capabilityVersion": "1",
+      "capabilityFingerprint": "d00d02c2e99020daae5a6f46fe9270fb80122193bc366c28b1552377f147e5ae",
+      "domain": "acmemail.example",
+      "owner": "AcmeMail",
+      "approvedAt": "2026-12-23T12:56:29.794Z",
+      "expiresAt": "2027-01-22T12:56:29.794Z",
+      "requiresApproval": false
+    }
+  },
+  {
+    "offerId": "offer_grow",
+    "approval": {
+      "capabilityId": "offer_grow",
+      "capabilityVersion": "1",
+      "capabilityFingerprint": "bdd9113152ca0549a3fb7fdd32dded3de23e971f1d2b1b6b64ba221e34b2fc10",
+      "domain": "acmemail.example",
+      "owner": "AcmeMail",
+      "approvedAt": "2026-12-23T12:56:32.809Z",
+      "expiresAt": "2027-01-22T12:56:32.809Z",
+      "requiresApproval": false
+    }
+  },
+  {
+    "offerId": "offer_scale",
+    "approval": {
+      "capabilityId": "offer_scale",
+      "capabilityVersion": "1",
+      "capabilityFingerprint": "c2256036b912541af83fe38a0092898f8ec9db717e27cdc51e8abd18a7592bf7",
+      "domain": "acmemail.example",
+      "owner": "AcmeMail",
+      "approvedAt": "2026-12-23T12:56:36.087Z",
+      "expiresAt": "2027-01-22T12:56:36.087Z",
+      "requiresApproval": false
+    }
+  }
+]

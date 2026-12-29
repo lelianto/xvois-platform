@@ -1,0 +1,16 @@
+{
+  "name": "@xvois/commerce",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@xvois/compiler": "*",
+    "@xvois/shared": "*",
+    "@xvois/store": "*",
+    "@xvois/trust": "*",
+    "zod": "^4.6.7"
+  }
+}

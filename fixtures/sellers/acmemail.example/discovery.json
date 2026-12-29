@@ -1,0 +1,172 @@
+{
+  "startUrl": "https://acmemail.example/",
+  "generatedAt": "2026-12-23T07:17:00.236Z",
+  "robots": {
+    "present": true,
+    "disallowed": [
+      "/api/",
+      "/dashboard",
+      "/insights",
+      "/onboarding",
+      "/sandbox/",
+      "/login",
+      "/forgot-password",
+      "/reset-password",
+      "/unsubscribe"
+    ],
+    "sitemaps": [
+      "https://acmemail.example/sitemap.xml"
+    ]
+  },
+  "canonicalUrl": "https://acmemail.example/",
+  "schemaTypes": [
+    "Answer",
+    "FAQPage",
+    "Organization",
+    "Question",
+    "SoftwareApplication",
+    "WebSite"
+  ],
+  "sitemapUrls": [
+    "https://acmemail.example/",
+    "https://acmemail.example/id",
+    "https://acmemail.example/pricing",
+    "https://acmemail.example/id/pricing",
+    "https://acmemail.example/transactional-email",
+    "https://acmemail.example/id/email-transaksional",
+    "https://acmemail.example/email-otp",
+    "https://acmemail.example/id/email-otp",
+    "https://acmemail.example/smtp-vs-api",
+    "https://acmemail.example/id/smtp-vs-api",
+    "https://acmemail.example/docs/ai-connectors",
+    "https://acmemail.example/id/docs/ai-connectors",
+    "https://acmemail.example/docs",
+    "https://acmemail.example/about",
+    "https://acmemail.example/docs/agent-inbox",
+    "https://acmemail.example/signup",
+    "https://acmemail.example/security",
+    "https://acmemail.example/status",
+    "https://acmemail.example/legal/terms",
+    "https://acmemail.example/legal/refund",
+    "https://acmemail.example/legal/privacy",
+    "https://acmemail.example/legal/acceptable-use",
+    "https://acmemail.example/legal/anti-spam",
+    "https://acmemail.example/legal/data-deletion",
+    "https://acmemail.example/legal/report-abuse",
+    "https://acmemail.example/blog",
+    "https://acmemail.example/blog/cek-status-email-draf-acmemail",
+    "https://acmemail.example/blog/cara-pakai-acmemail-di-chatgpt",
+    "https://acmemail.example/blog/cara-pakai-acmemail-di-claude",
+    "https://acmemail.example/blog/alamat-email-untuk-ai-agent",
+    "https://acmemail.example/blog/kirim-email-transaksional-dari-laravel",
+    "https://acmemail.example/blog/memantau-kesehatan-domain-email",
+    "https://acmemail.example/blog/mcp-server-email-untuk-ai-coding-agent",
+    "https://acmemail.example/blog/otp-api-kirim-dan-verifikasi-kode",
+    "https://acmemail.example/blog/validasi-email-sebelum-mengirim",
+    "https://acmemail.example/blog/email-transaksional-vs-email-marketing",
+    "https://acmemail.example/blog/hard-bounce-soft-bounce-complaint",
+    "https://acmemail.example/blog/kenapa-email-masuk-spam",
+    "https://acmemail.example/blog/mengirim-email-otp-dan-reset-password-yang-andal",
+    "https://acmemail.example/blog/panduan-spf-dkim-dmarc",
+    "https://acmemail.example/blog/webhook-status-pengiriman-email"
+  ],
+  "adapters": [
+    {
+      "adapter": "xvois-manifest",
+      "url": "https://acmemail.example/capabilities.json",
+      "status": "not_found",
+      "detail": "FETCH_FAILED 404",
+      "findings": []
+    },
+    {
+      "adapter": "well-known.agent-card",
+      "url": "https://acmemail.example/.well-known/agent-card.json",
+      "status": "not_found",
+      "detail": "FETCH_FAILED 404",
+      "findings": []
+    },
+    {
+      "adapter": "well-known.agent-card",
+      "url": "https://acmemail.example/.well-known/agent.json",
+      "status": "not_found",
+      "detail": "FETCH_FAILED 404",
+      "findings": []
+    },
+    {
+      "adapter": "well-known.api-catalog",
+      "url": "https://acmemail.example/.well-known/api-catalog",
+      "status": "not_found",
+      "detail": "FETCH_FAILED 404",
+      "findings": []
+    },
+    {
+      "adapter": "well-known.ai",
+      "url": "https://acmemail.example/.well-known/ai",
+      "status": "not_found",
+      "detail": "FETCH_FAILED 404 (experimental)",
+      "findings": []
+    },
+    {
+      "adapter": "sitemap",
+      "url": "https://acmemail.example/sitemap.xml",
+      "status": "ok",
+      "detail": "Found 41 same-origin page URLs.",
+      "findings": [
+        "https://acmemail.example/",
+        "https://acmemail.example/id",
+        "https://acmemail.example/pricing",
+        "https://acmemail.example/id/pricing",
+        "https://acmemail.example/transactional-email",
+        "https://acmemail.example/id/email-transaksional",
+        "https://acmemail.example/email-otp",
+        "https://acmemail.example/id/email-otp",
+        "https://acmemail.example/smtp-vs-api",
+        "https://acmemail.example/id/smtp-vs-api",
+        "https://acmemail.example/docs/ai-connectors",
+        "https://acmemail.example/id/docs/ai-connectors",
+        "https://acmemail.example/docs",
+        "https://acmemail.example/about",
+        "https://acmemail.example/docs/agent-inbox",
+        "https://acmemail.example/signup",
+        "https://acmemail.example/security",
+        "https://acmemail.example/status",
+        "https://acmemail.example/legal/terms",
+        "https://acmemail.example/legal/refund"
+      ]
+    },
+    {
+      "adapter": "schema-org",
+      "url": "https://acmemail.example/",
+      "status": "ok",
+      "detail": "Found JSON-LD types: Answer, FAQPage, Organization, Question, SoftwareApplication, WebSite.",
+      "findings": [
+        "Answer",
+        "FAQPage",
+        "Organization",
+        "Question",
+        "SoftwareApplication",
+        "WebSite"
+      ]
+    },
+    {
+      "adapter": "openapi",
+      "url": "https://acmemail.example/openapi.json",
+      "status": "not_found",
+      "detail": "FETCH_FAILED 404",
+      "findings": []
+    },
+    {
+      "adapter": "html",
+      "url": "https://acmemail.example/",
+      "status": "ok",
+      "detail": "HTML analyzer found 5 capabilities.",
+      "findings": [
+        "read_site_overview",
+        "open_site_page",
+        "read_id",
+        "read_pricing",
+        "read_id_pricing"
+      ]
+    }
+  ]
+}

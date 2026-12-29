@@ -1,0 +1,271 @@
+@import "tailwindcss";
+
+:root {
+  /* Neutrals. Pages are white. Canvas is the quiet fill for insets. */
+  --surface: #ffffff;
+  --canvas: #f3f6f6;
+  /* The stage: one large pale area per page that holds the thing the page is about. Always flat, never a gradient. */
+  --stage: #e5eff8;
+  --ink: #10252b;
+  --muted: #536167;
+  --line: #dbe3e4;
+  --line-strong: #7d8f94;
+  /* Teal comes from the logo and means one thing: signed, checked or complete. Buttons and links are ink. */
+  --teal: #00697a;
+  --teal-ink: #0f4b55;
+  --teal-tint: #e2f3f4;
+  /* Status only, never decoration: copper asks for attention, danger is an error. */
+  --copper: #8a4b12;
+  --copper-tint: #fbf0e2;
+  --danger: #b3261e;
+  --danger-tint: #fceeed;
+}
+
+/*
+ * What people see until Mona Sans has loaded: Arial with the width and height of Mona Sans. Lines then break at the same
+ * words, so the page does not move when the font arrives. Mona Sans gets wider as it gets bolder, so each weight has its own
+ * numbers. design-system.md says where they come from.
+ */
+@font-face {
+  font-family: "Mona Sans Fallback";
+  src: local("Arial");
+  font-weight: 400;
+  size-adjust: 104%;
+  ascent-override: 104.81%;
+  descent-override: 30.77%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Mona Sans Fallback";
+  src: local("Arial");
+  font-weight: 500;
+  size-adjust: 106%;
+  ascent-override: 102.83%;
+  descent-override: 30.19%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Mona Sans Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 600 900;
+  size-adjust: 100%;
+  ascent-override: 109%;
+  descent-override: 32%;
+  line-gap-override: 0%;
+}
+
+/*
+ * The scales are closed: `initial` removes Tailwind's own steps, so a size that is not listed here does nothing.
+ * docs/design/design-system.md explains when to use each one.
+ */
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-sm: 40rem;
+  --breakpoint-lg: 64rem;
+
+  --container-*: initial;
+  --container-page: 70rem;
+  /* The content next to the menu of the owner's pages. */
+  --container-app: 60rem;
+  --container-measure: 38rem;
+  --container-dialog: 30rem;
+  /* The header after scrolling, when it floats above the page. */
+  --container-bar: 44rem;
+
+  --text-*: initial;
+  --text-note: 0.8125rem;
+  --text-note--line-height: 1.25rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5rem;
+  /* Fields only: a phone zooms in on any field below 16px. */
+  --text-field: 1rem;
+  --text-field--line-height: 1.5rem;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.75rem;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.75rem;
+  --text-title: clamp(2.125rem, 1.7rem + 1.8vw, 3rem);
+  --text-title--line-height: 1.1;
+  --text-figure: clamp(2.375rem, 1.7rem + 2.8vw, 3.75rem);
+  --text-figure--line-height: 1.04;
+
+  --radius-*: initial;
+  --radius-control: 0.875rem;
+  --radius-panel: 1.5rem;
+  --radius-stage: 2.5rem;
+
+  --shadow-*: initial;
+  /* Lifts a panel, a row or a button off the page. It replaces a hard outline. */
+  --shadow-panel: 0 0 0 1px rgb(16 37 43 / 0.07), 0 1px 2px rgb(16 37 43 / 0.05), 0 0.5rem 1.5rem rgb(16 37 43 / 0.06);
+  --shadow-overlay: 0 1.25rem 3rem rgb(16 37 43 / 0.18);
+
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* A colour or an outline that answers the pointer. */
+  --transition-duration-quick: 150ms;
+  /* Something that changes its place, size or state. */
+  --transition-duration-move: 250ms;
+  /* Something that is drawn once to explain a result. */
+  --transition-duration-enter: 500ms;
+  --default-transition-duration: var(--transition-duration-quick);
+  --default-transition-timing-function: var(--ease-out);
+}
+
+@theme inline {
+  --font-sans: "Mona Sans Variable", "Mona Sans", "Mona Sans Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --color-canvas: var(--canvas);
+  --color-stage: var(--stage);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-teal: var(--teal);
+  --color-teal-ink: var(--teal-ink);
+  --color-teal-tint: var(--teal-tint);
+  --color-copper: var(--copper);
+  --color-copper-tint: var(--copper-tint);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+
+  html {
+    color-scheme: light;
+    /* Keeps the scrollbar space on short pages, so nothing moves sideways between pages. */
+    scrollbar-gutter: stable;
+    /* The sticky header covers this much. */
+    scroll-padding-top: 5rem;
+  }
+
+  /* A field that takes the focus must not end up below a bar at the end of the screen. */
+  html:has([data-bar]) {
+    scroll-padding-bottom: 6rem;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-synthesis-weight: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  strong,
+  b {
+    font-weight: 600;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--teal-tint);
+    color: var(--ink);
+  }
+
+  /* One focus style for every control. */
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+
+  /* The page behind a full screen stays where it is. */
+  html:has(.screen[open]) {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+  }
+
+  /* The pages for owners have their own menu, so the bar and the footer of the public pages stay out. */
+  body:has([data-app]) > :is(header, footer) {
+    display: none;
+  }
+}
+
+@layer components {
+  /* Page titles and prices: large and light, so size does the work and not weight. */
+  .display {
+    font-weight: 500;
+    letter-spacing: -0.035em;
+  }
+
+  /* The logo artwork is set in Poppins, so its name is the only text that uses it. */
+  .wordmark {
+    font-family: "Poppins", var(--font-sans);
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--teal-ink);
+  }
+
+  /* Colours of the "x" in the logo artwork. */
+  .wordmark-x {
+    background: linear-gradient(135deg, #05e6d0, #0a9db0);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+}
+
+/* A dialog that covers the whole screen. The browser would otherwise leave a margin around it. */
+.screen {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.screen::backdrop {
+  background: rgb(16 37 43 / 0.4);
+}
+
+/* A verified signature is drawn once, from left to right. */
+.signature-drawn {
+  animation: signature-draw var(--transition-duration-enter) var(--ease-out) both;
+}
+
+@keyframes signature-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signature-drawn {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

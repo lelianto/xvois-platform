@@ -1,0 +1,47 @@
+{
+  "name": "@xvois/web",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "dev": "node ../../scripts/web-cli.mjs dev --webpack",
+    "build": "node ../../scripts/web-cli.mjs build --webpack && node ../../scripts/build-reader.mjs",
+    "start": "node ../../scripts/web-cli.mjs start",
+    "typecheck": "tsc --noEmit",
+    "pricing:elastic": "tsx scripts/read-elastic-pricing.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/mona-sans": "^5.3.1",
+    "@fontsource/mona-sans": "^5.3.1",
+    "@fontsource/poppins": "^5.3.1",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@xvois/ai": "*",
+    "@xvois/compiler": "*",
+    "@xvois/identity": "*",
+    "@xvois/onboarding": "*",
+    "@xvois/protocol-adapters": "*",
+    "@xvois/runtime": "*",
+    "@xvois/shared": "*",
+    "@xvois/store": "*",
+    "@xvois/trust": "*",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.468.0",
+    "motion": "^15.0.3",
+    "next": "^16.5.3",
+    "playwright-core": "^1.66.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "sharp": "^0.35.6",
+    "tailwind-merge": "^2.6.0",
+    "ws": "^8.23.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@next/swc-wasm-nodejs": "^16.5.3",
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tailwindcss": "^4.0.0"
+  }
+}

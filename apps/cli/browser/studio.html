@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XVOIS Studio</title>
+  <style>
+    @font-face { font-family: "Mona Sans"; src: url("/fonts/mona-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 200 900; font-style: normal; font-display: swap; }
+
+    /* The same values as apps/web/app/globals.css. This page is served on its own, so it keeps a copy. */
+    :root {
+      color-scheme: light;
+      --surface: #ffffff;
+      --canvas: #f3f6f6;
+      --stage: #e5eff8;
+      --ink: #10252b;
+      --muted: #536167;
+      --line: #dbe3e4;
+      --line-strong: #7d8f94;
+      --teal: #00697a;
+      --teal-ink: #0f4b55;
+      --teal-tint: #e2f3f4;
+      --copper: #8a4b12;
+      --copper-tint: #fbf0e2;
+      --danger: #b3261e;
+      --danger-tint: #fceeed;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--surface); color: var(--ink); font-family: "Mona Sans", ui-sans-serif, system-ui, sans-serif; font-size: 15px; line-height: 1.55; }
+    main { max-width: 980px; margin: 0 auto; padding: 26px 16px 64px; }
+    h1 { font-family: "Mona Sans", ui-sans-serif, system-ui, sans-serif; font-size: 34px; line-height: 1.1; font-weight: 500; letter-spacing: -0.035em; margin: 6px 0 6px; }
+    h2 { font-family: "Mona Sans", ui-sans-serif, system-ui, sans-serif; font-size: 17px; font-weight: 600; margin: 0 0 10px; }
+    p { margin: 0; }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .page-head { margin-bottom: 16px; }
+    .brand-row { display: flex; align-items: center; gap: 8px; }
+    .logo { font-family: "Mona Sans", ui-sans-serif, system-ui, sans-serif; font-weight: 600; letter-spacing: 0.02em; color: var(--teal); }
+    .pill { font-size: 13px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--teal-tint); color: var(--teal-ink); }
+    .card { background: var(--surface); box-shadow: 0 0 0 1px rgb(16 37 43 / 0.07), 0 1px 2px rgb(16 37 43 / 0.05), 0 8px 24px rgb(16 37 43 / 0.06); border-radius: 24px; padding: 20px; margin-top: 14px; }
+    .stack { display: grid; gap: 14px; }
+    label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+    input { width: 100%; min-height: 44px; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: #fff; color: var(--ink); }
+    input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-color: var(--ink); }
+    input[aria-invalid="true"] { border-color: var(--danger); }
+    input::placeholder { color: var(--muted); }
+    @media (min-width: 640px) { input { font-size: 15px; min-height: 40px; } }
+    .input-row { display: flex; flex-direction: column; gap: 10px; }
+    .input-row input { flex: 1; }
+    button.run, .button-link { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; font: inherit; font-size: 15px; font-weight: 600; padding: 10px 16px; border-radius: 999px; border: 0; background: var(--ink); color: #fff; cursor: pointer; text-decoration: none; white-space: nowrap; transition: background 0.15s ease; }
+    button.run:hover, .button-link:hover { background: var(--teal-ink); }
+    button.run:focus-visible, .button-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    button.run:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
+    .status { min-height: 20px; font-size: 13px; overflow-wrap: anywhere; padding: 8px 10px; border-radius: var(--radius); }
+    .status:empty { padding: 0; }
+    .status.ok { color: var(--teal-ink); background: var(--teal-tint); }
+    .status.err { color: var(--danger); background: var(--danger-tint); }
+    .result-head { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+    .stat { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; background: #fff; }
+    .stat span { display: block; font-size: 13px; color: var(--muted); }
+    .stat strong { display: block; font-family: "Mona Sans", ui-sans-serif, system-ui, sans-serif; font-size: 18px; font-weight: 600; margin-top: 2px; }
+    .list { display: grid; gap: 8px; }
+    .cap-item { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; background: #fff; }
+    .cap-item-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .cap-item-head code { background: var(--canvas); padding: 2px 6px; border-radius: 5px; font-size: 13px; color: var(--muted); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 6px; }
+    .badge { font-size: 13px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--teal-tint); color: var(--teal-ink); }
+    .badge-query { background: var(--canvas); color: var(--muted); }
+    .reason { font-size: 13px; color: var(--copper); margin-top: 4px; }
+    .preview-card iframe { width: 100%; height: 480px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--canvas); margin-top: 10px; }
+    @media (min-width: 640px) {
+      .input-row { flex-direction: row; }
+      .result-head { flex-direction: row; }
+      .preview-card iframe { height: 760px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="page-head">
+      <div class="brand-row"><span class="logo">XVOIS</span><span class="pill">Studio</span></div>
+      <h1>Website to agent compiler</h1>
+      <p class="muted">Enter a public website URL. XVOIS runs read-only discovery, builds an inspectable Open Agentic Web bundle, and opens a local runtime to test it.</p>
+    </header>
+
+    <section class="card">
+      <form id="compile-form" novalidate class="stack">
+        <div>
+          <label for="url">Website URL</label>
+          <div class="input-row">
+            <input id="url" name="url" type="text" inputmode="url" autocapitalize="none" placeholder="https://example.com" spellcheck="false" autocomplete="url" aria-describedby="url-help">
+            <button class="run" id="compile-btn" type="submit">Compile website</button>
+          </div>
+          <p id="url-help" class="muted" style="margin-top: 6px;">Public http(s) URL. Local fixtures need --allow-loopback on the Studio server.</p>
+        </div>
+        <div>
+          <label for="auth-token">Studio access token (only if the server requires one)</label>
+          <input id="auth-token" type="password" autocomplete="off" spellcheck="false" placeholder="Optional">
+        </div>
+        <p class="muted">Discovery and API calls are deterministic. AI is only used for read_page answers in the runtime, with your own key.</p>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="result-section" class="stack" hidden>
+      <section class="card">
+        <div class="result-head">
+          <div>
+            <h2 id="result-title">Compiled agent</h2>
+            <p id="result-meta" class="muted"></p>
+          </div>
+          <a id="runtime-link" class="button-link" target="_blank" rel="noopener">Open runtime</a>
+        </div>
+        <div id="stat-grid" class="stat-grid"></div>
+      </section>
+
+      <section class="card">
+        <h2>Published capabilities</h2>
+        <div id="published-list" class="list"></div>
+      </section>
+
+      <section class="card">
+        <h2>Held back for review</h2>
+        <div id="held-list" class="list"></div>
+      </section>
+
+      <section class="card">
+        <h2>Discovery adapters</h2>
+        <div id="adapter-list" class="list"></div>
+      </section>
+
+      <section class="card preview-card">
+        <h2>Runtime preview</h2>
+        <p class="muted">This is the generated bundle served by the local runtime.</p>
+        <iframe id="runtime-frame" title="XVOIS runtime preview"></iframe>
+      </section>
+    </section>
+  </main>
+  <script src="/studio.js"></script>
+</body>
+</html>

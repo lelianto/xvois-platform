@@ -1,0 +1,4 @@
+{
+  "networks": [{ "name": "xvois_com" }],
+  "actions": { "version": 1, "module": "./bridge-actions.js" }
+}

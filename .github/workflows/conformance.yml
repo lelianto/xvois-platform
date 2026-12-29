@@ -1,0 +1,106 @@
+name: Agentic Web conformance
+
+# Runs the official checker of the open agentic web project.
+# Pull request: against the site built from that pull request, on this runner.
+# Manual start: against the live site.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: conformance-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LIVE_URL: https://xvois.com/
+  LOCAL_URL: http://localhost:3000/
+  CHECKER_REPOSITORY: https://github.com/cognizant-ai-labs/agentic-web.git
+  # Pinned, so a change in the checker cannot change our result. Read its changes before you update this.
+  CHECKER_COMMIT: 6d14439f0e3c311e83b48ed84ba0fb6fae1d0fb4
+
+jobs:
+  check:
+    # Not a container: the checker needs Google Chrome with its sandbox, which this image has.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Get the checker
+        run: |
+          git init --quiet "$RUNNER_TEMP/checker"
+          cd "$RUNNER_TEMP/checker"
+          git fetch --quiet --depth 1 "$CHECKER_REPOSITORY" "$CHECKER_COMMIT"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$CHECKER_COMMIT"
+
+      - name: Build and start the site
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          npm ci
+          npm run build:web
+          npm run start -w @xvois/web -- -p 3000 > "$RUNNER_TEMP/site.log" 2>&1 &
+          for _ in $(seq 60); do
+            if curl --silent --fail --output /dev/null "$LOCAL_URL"; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/site.log"
+          exit 1
+
+      - name: Run the checker
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          # Only the live check may use a key. The checker types it into the page, so code from a pull request
+          # must never get it.
+          CONFORMANCE_DEEPSEEK_API_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.CONFORMANCE_DEEPSEEK_API_KEY || '' }}
+        run: |
+          options=()
+          if [ "$EVENT" = "pull_request" ]; then
+            target="$LOCAL_URL"
+            options+=(--local-site)
+          else
+            target="$LIVE_URL"
+          fi
+          if [ -n "$CONFORMANCE_DEEPSEEK_API_KEY" ]; then
+            mode="Scripted model and one real model request."
+          else
+            unset CONFORMANCE_DEEPSEEK_API_KEY
+            options+=(--scripted-only)
+            mode="Scripted model only. No model key was used, so the real model request was skipped."
+          fi
+          status=0
+          node "$RUNNER_TEMP/checker/conformance/check_site.mjs" "$target" "${options[@]}" 2>&1 | tee "$RUNNER_TEMP/conformance.txt" || status=$?
+          {
+            echo "## Agentic Web conformance"
+            echo
+            echo "- Site: $target"
+            echo "- Mode: $mode"
+            echo "- Checker commit: \`$CHECKER_COMMIT\`"
+            echo "- Exit code: $status (0 pass, 1 fail, 2 the check could not run)"
+            echo
+            echo '~~~~text'
+            tail -n 60 "$RUNNER_TEMP/conformance.txt"
+            echo '~~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: conformance-report
+          path: |
+            ${{ runner.temp }}/conformance.txt
+            ${{ runner.temp }}/site.log
+          if-no-files-found: ignore

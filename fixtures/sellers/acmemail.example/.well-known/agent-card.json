@@ -1,0 +1,74 @@
+{
+  "name": "acmemail_example",
+  "description": "Agent capabilities for AcmeMail | Transactional email API for your app.",
+  "version": "0.2.0",
+  "supportedInterfaces": [
+    {
+      "url": "https://acmemail.example/a2a",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extendedAgentCard": false
+  },
+  "defaultInputModes": [
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "skills": [
+    {
+      "id": "read_id",
+      "name": "Read AcmeMail | API Email Transaksional Indonesia",
+      "description": "Read the public content of AcmeMail | API Email Transaksional Indonesia (https://acmemail.example/id) and answer questions about it.",
+      "tags": [
+        "html",
+        "read_page"
+      ],
+      "examples": [
+        "{\"action\":\"read_id\",\"arguments\":{\"topic\":\"<topic>\"}}"
+      ]
+    },
+    {
+      "id": "read_id_pricing",
+      "name": "Read Harga API Email Transaksional | AcmeMail",
+      "description": "Read the public content of Harga API Email Transaksional | AcmeMail (https://acmemail.example/id/pricing) and answer questions about it.",
+      "tags": [
+        "html",
+        "read_page"
+      ],
+      "examples": [
+        "{\"action\":\"read_id_pricing\",\"arguments\":{\"topic\":\"<topic>\"}}"
+      ]
+    },
+    {
+      "id": "read_pricing",
+      "name": "Read Pricing | AcmeMail",
+      "description": "Read the public content of Pricing | AcmeMail (https://acmemail.example/pricing) and answer questions about it.",
+      "tags": [
+        "html",
+        "read_page"
+      ],
+      "examples": [
+        "{\"action\":\"read_pricing\",\"arguments\":{\"topic\":\"<topic>\"}}"
+      ]
+    },
+    {
+      "id": "read_site_overview",
+      "name": "Read site overview",
+      "description": "Read the public content of AcmeMail | Transactional email API for your app and answer questions about it.",
+      "tags": [
+        "html",
+        "read_page"
+      ],
+      "examples": [
+        "{\"action\":\"read_site_overview\",\"arguments\":{\"topic\":\"<topic>\"}}"
+      ]
+    }
+  ]
+}

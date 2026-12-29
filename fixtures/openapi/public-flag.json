@@ -1,0 +1,38 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Public Flag API", "version": "1.0.0" },
+  "servers": [{ "url": "https://site.example" }],
+  "paths": {
+    "/v1/status-report": {
+      "get": {
+        "operationId": "getPublicReport",
+        "summary": "Public report",
+        "x-access": "Public; enabled by feature flag",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["json", "csv"] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": { "type": "boolean" },
+                    "nullableNote": { "type": ["string", "null"] }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

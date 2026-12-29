@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.next/
+out/
+.xvois-data/
+.vow-data/
+*.tsbuildinfo
+.env
+.env.local
+coverage/
+
+# Local AI assistant / agent tooling (not part of the product)
+.commandcode/
+.cloud-attachments/
+.freebuff/
+.agents/
+.claude/
+.cursor/
+.windsurf/
+.cursorrules
+AGENTS.md
+CLAUDE.md
+GEMINI.md

@@ -1,0 +1,24 @@
+{
+  "name": "@xvois/onboarding",
+  "version": "0.2.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contract": "./src/contract.ts",
+    "./buy-links": "./src/buy-links.ts",
+    "./compile": "./src/compile.ts",
+    "./deal-rules": "./src/deal-rules.ts"
+  },
+  "dependencies": {
+    "@xvois/compiler": "*",
+    "@xvois/identity": "*",
+    "@xvois/protocol-adapters": "*",
+    "@xvois/runtime": "*",
+    "@xvois/shared": "*",
+    "@xvois/store": "*",
+    "@xvois/trust": "*",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,324 @@
+{
+  "healthchecks.io": {
+    "name": "Healthchecks.io",
+    "heldOut": true,
+    "questions": [
+      {
+        "question": "What payment methods do you accept?",
+        "answered": true,
+        "quote": "PayPal"
+      },
+      {
+        "question": "Can I get a refund?",
+        "answered": true,
+        "quote": "14 days"
+      },
+      {
+        "question": "Is there a discount for nonprofits?",
+        "answered": true,
+        "quote": "nonprofits"
+      },
+      {
+        "question": "How much is the Business plan?",
+        "answered": true,
+        "quote": "20.00"
+      },
+      {
+        "question": "Is there a free plan?",
+        "answered": true
+      },
+      {
+        "question": "Can I pay once a year?",
+        "answered": true,
+        "quote": "annual"
+      },
+      {
+        "question": "Do you support SMS notifications?",
+        "answered": true,
+        "quote": "SMS"
+      },
+      {
+        "question": "Do you have an iPhone app?",
+        "answered": false
+      },
+      {
+        "question": "Can you monitor 50000 jobs on one account?",
+        "answered": false
+      },
+      {
+        "question": "Do you have an office in Tokyo?",
+        "answered": false
+      },
+      {
+        "question": "Will I receive an invoice?",
+        "answered": true,
+        "quote": "PDF invoice"
+      },
+      {
+        "question": "Do you offer phone support?",
+        "answered": false
+      },
+      {
+        "question": "Berapa harga paket Business Plus?",
+        "answered": true,
+        "quote": "80.00"
+      },
+      {
+        "question": "Apakah ada pelatihan untuk tim kami?",
+        "answered": false
+      },
+      {
+        "question": "Which plan do I need for 50 jobs?",
+        "answered": true,
+        "quote": "100 jobs"
+      },
+      {
+        "question": "Which plan do I need for 5000 jobs?",
+        "answered": false
+      }
+    ]
+  },
+  "rumahweb.com": {
+    "name": "Rumahweb Indonesia",
+    "heldOut": true,
+    "questions": [
+      {
+        "question": "Apa saja syarat transfer domain?",
+        "answered": true,
+        "quote": "60 hari"
+      },
+      {
+        "question": "Berapa lama proses transfer domain?",
+        "answered": true,
+        "quote": "1-7 hari"
+      },
+      {
+        "question": "Apakah VPS bisa refund kalau dibatalkan?",
+        "answered": true,
+        "quote": "refund"
+      },
+      {
+        "question": "Bagaimana cara menghubungi support?",
+        "answered": true,
+        "quote": "livechat"
+      },
+      {
+        "question": "Apakah SSL gratis?",
+        "answered": true,
+        "quote": "SSL"
+      },
+      {
+        "question": "Bisa bayar pakai kartu kredit?",
+        "answered": false
+      },
+      {
+        "question": "Apakah bisa bayar dengan QRIS?",
+        "answered": false
+      },
+      {
+        "question": "Apa itu EPP code?",
+        "answered": true,
+        "quote": "EPP code"
+      },
+      {
+        "question": "Berapa kali revisi website?",
+        "answered": true,
+        "quote": "1 kali revisi"
+      },
+      {
+        "question": "Apakah ada lowongan kerja?",
+        "answered": false
+      },
+      {
+        "question": "Is there help with migration?",
+        "answered": true,
+        "quote": "igrasi"
+      },
+      {
+        "question": "Siapa pendiri Rumahweb?",
+        "answered": false
+      },
+      {
+        "question": "Apakah kalian menjual laptop?",
+        "answered": false
+      },
+      {
+        "question": "Do you sell flight tickets?",
+        "answered": false
+      }
+    ]
+  },
+  "jurnal.id": {
+    "name": "Mekari Jurnal",
+    "questions": [
+      {
+        "question": "Metode pembayaran apa saja yang bisa dipakai?",
+        "answered": true,
+        "quote": "kartu kredit"
+      },
+      {
+        "question": "Apakah harga sudah termasuk pajak?",
+        "answered": true
+      },
+      {
+        "question": "Apakah ada pelatihan gratis?",
+        "answered": true,
+        "quote": "raining"
+      },
+      {
+        "question": "Bisa dipakai di HP Android?",
+        "answered": true,
+        "quote": "Android"
+      },
+      {
+        "question": "Apakah data saya dienkripsi?",
+        "answered": true,
+        "quote": "AES-256"
+      },
+      {
+        "question": "Apakah bisa refund?",
+        "answered": false
+      },
+      {
+        "question": "Apakah bisa mencatat transaksi dengan mata uang asing?",
+        "answered": true,
+        "quote": "ata uang"
+      },
+      {
+        "question": "Di mana alamat kantor Surabaya?",
+        "answered": true,
+        "quote": "Ngagel"
+      },
+      {
+        "question": "Do you sell point of sale hardware?",
+        "answered": false
+      },
+      {
+        "question": "Is Mekari Jurnal ISO certified?",
+        "answered": true,
+        "quote": "ISO"
+      },
+      {
+        "question": "Siapa pendiri Mekari Jurnal?",
+        "answered": false
+      },
+      {
+        "question": "Apakah bisa kirim barang ke Malaysia?",
+        "answered": false
+      }
+    ]
+  },
+  "todoist.com": {
+    "name": "Todoist",
+    "heldOut": true,
+    "questions": [
+      {
+        "question": "Can I try a paid plan before I pay?",
+        "answered": true,
+        "quote": "free trial"
+      },
+      {
+        "question": "Can I cancel any time?",
+        "answered": true,
+        "quote": "Cancel from your billing settings"
+      },
+      {
+        "question": "How many personal projects are in the Pro plan?",
+        "answered": true,
+        "quote": "300 personal projects"
+      },
+      {
+        "question": "What is the difference between Pro and Business?",
+        "answered": true
+      },
+      {
+        "question": "Do you have an office in Paris?",
+        "answered": false
+      },
+      {
+        "question": "Can I get a refund?",
+        "answered": true,
+        "quote": "refunded within 30 days"
+      },
+      {
+        "question": "Is there a student discount?",
+        "answered": false
+      },
+      {
+        "question": "Do I pay for everyone on the team?",
+        "answered": true,
+        "quote": "each member"
+      },
+      {
+        "question": "How much is the Business plan per month?",
+        "answered": true,
+        "quote": "10.00"
+      },
+      {
+        "question": "Do you sell printers?",
+        "answered": false
+      },
+      {
+        "question": "Does it work with Google Calendar?",
+        "answered": true,
+        "quote": "Google Calendar"
+      },
+      {
+        "question": "Who founded Todoist?",
+        "answered": false
+      }
+    ]
+  },
+  "majoo.id": {
+    "name": "majoo",
+    "heldOut": true,
+    "questions": [
+      {
+        "question": "Berapa hari coba gratis?",
+        "answered": true,
+        "quote": "14 Hari"
+      },
+      {
+        "question": "Apakah mendukung printer bluetooth?",
+        "answered": true,
+        "quote": "Printer Bluetooth"
+      },
+      {
+        "question": "Apakah aplikasi kasir mendukung QRIS?",
+        "answered": true,
+        "quote": "QRIS"
+      },
+      {
+        "question": "Apakah bisa kelola banyak cabang?",
+        "answered": true,
+        "quote": "cabang"
+      },
+      {
+        "question": "Apakah ada kantor di Medan?",
+        "answered": false
+      },
+      {
+        "question": "Apakah ada diskon?",
+        "answered": true,
+        "quote": "50%"
+      },
+      {
+        "question": "Siapa pendiri majoo?",
+        "answered": false
+      },
+      {
+        "question": "Apakah uang saya bisa kembali kalau tidak cocok?",
+        "answered": false
+      },
+      {
+        "question": "Apakah ada laporan lewat WhatsApp?",
+        "answered": true,
+        "quote": "WhatsApp"
+      },
+      {
+        "question": "Apakah majoo menjual mobil bekas?",
+        "answered": false
+      }
+    ]
+  }
+}

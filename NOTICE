@@ -1,0 +1,14 @@
+XVOIS
+Copyright 2026 The XVOIS authors
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+Not covered by that licence:
+
+- The name XVOIS, the XVOIS logo (docs/design/brand, apps/web/public/brand/xvois-*,
+  apps/web/app/*icon*) and the mascot Vois
+  (apps/web/public/vois.webp). Please use your own name and logo for your own service.
+- The logos in apps/web/public/brand/agents. They belong to their owners and only show which assistants can
+  connect. They do not mean that these companies endorse XVOIS.
+
+The font Mona Sans (apps/cli/browser/fonts) is under the SIL Open Font License 1.1.
