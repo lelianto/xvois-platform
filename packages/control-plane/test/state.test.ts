@@ -8,7 +8,6 @@ import { NOW, lowRiskCapability, removeTempDirs, setup, tempDir, type Harness } 
 
 afterEach(removeTempDirs);
 
-// biome-ignore lint/suspicious/noExplicitAny: the old file had no schema.
 type LegacyJson = Record<string, any>;
 
 const args = { name: "Ada", nights: 2 };

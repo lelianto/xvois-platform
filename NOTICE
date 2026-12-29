@@ -1,9 +1,10 @@
 XVOIS
 Copyright 2026 The XVOIS authors
 
-Licensed under the Apache License, Version 2.0. See LICENSE.
+Licensed under the GNU Affero General Public License, version 3 only. See LICENSE.
+A commercial licence is available for other uses. See COMMERCIAL.md.
 
-Not covered by that licence:
+Not covered by these licences:
 
 - The name XVOIS, the XVOIS logo (docs/design/brand, apps/web/public/brand/xvois-*,
   apps/web/app/*icon*) and the mascot Vois

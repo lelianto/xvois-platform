@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { CheckoutReturn } from "@/components/checkout-return";
 import { ToolPage } from "@/components/tool-page";
-import { checkoutStatusSellers } from "@/lib/server/checkout-status";
+import { checkoutStatusSellers, returnSeller } from "@/lib/server/checkout-status";
 import { sharePage } from "@/lib/server/share";
 
 export const generateMetadata = (): Promise<Metadata> =>
@@ -16,8 +16,7 @@ export const generateMetadata = (): Promise<Metadata> =>
 export default async function CheckoutReturnPage({ searchParams }: { searchParams: Promise<{ seller?: string | string[] }> }) {
   await connection();
   const { seller: requested } = await searchParams;
-  const sellers = checkoutStatusSellers(process.env.XVOIS_CHECKOUT_STATUS_ENDPOINTS);
-  const seller = typeof requested === "string" && Object.hasOwn(sellers, requested) ? requested : undefined;
+  const seller = returnSeller(requested, checkoutStatusSellers(process.env.XVOIS_CHECKOUT_STATUS_ENDPOINTS));
   return (
     <ToolPage
       title="Checkout status"

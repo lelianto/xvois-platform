@@ -49,6 +49,12 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["**/test/**"],
+      "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } }
+    }
+  ],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",

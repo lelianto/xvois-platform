@@ -5,8 +5,8 @@ import { buildAgentBundle, discoverCapabilities, extractPage, type CapabilityDef
 import { buildOawArtifacts } from "@xvois/protocol-adapters";
 import { ControlPlane, type AuthContext, type ControlPlaneOptions, type HandlerHttpRequest, type HandlerTransport } from "../src/index.js";
 
-export const SITE_URL = "https://hotel.example/";
-export const TOKEN = "xvois-token-0123456789abcdef";
+const SITE_URL = "https://hotel.example/";
+const TOKEN = "xvois-token-0123456789abcdef";
 export const NOW = "2026-01-01T00:00:00.000Z";
 const HTML = `<html><head><title>Harbor Hotel</title></head><body><h1>Harbor Hotel</h1><p>Rooms from 80 USD.</p>
 <form action="/book" method="post"><input name="name"><input name="nights"></form></body></html>`;

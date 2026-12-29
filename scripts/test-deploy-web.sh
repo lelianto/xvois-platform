@@ -62,6 +62,11 @@ rendered="$(XVOIS_QUOTE_KEY_DOMAIN=shop.example XVOIS_MAIL_SECRET=other-mail-key
 
 rendered="$(candidate false)"
 [[ "$rendered" == *"XVOIS_MAIL_API_KEY=xvois-mail-api-key:latest"* ]]
+# The server gets no secret that its code does not read.
+[[ ! "$rendered" =~ XVOIS_(CONSENT|OWNER|SWEEP|ORDERS)_ ]] || {
+  echo "Expected the candidate command to leave out secrets and settings that nothing reads" >&2
+  exit 1
+}
 [[ "$rendered" != *TAVILY* ]]
 [[ "$rendered" != *XVOIS_VOICE_PROJECT* ]]
 rendered="$(XVOIS_WEB_SEARCH=true candidate false)"

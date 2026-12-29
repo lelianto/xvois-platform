@@ -20,7 +20,7 @@ function canFilterBy(value: unknown): value is Scalar {
   return typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value));
 }
 
-export function checkCollection(collection: string): void {
+function checkCollection(collection: string): void {
   if (!COLLECTION.test(collection)) throw invalid(`Invalid collection name: ${JSON.stringify(collection)}`);
 }
 
@@ -29,7 +29,7 @@ export function checkKey(collection: string, id: string): void {
   if (!ID.test(id)) throw invalid('A document id needs 1 to 1000 printable ASCII characters without "/".');
 }
 
-export function toJson(data: StoreDocument): string {
+function toJson(data: StoreDocument): string {
   if (typeof data !== "object" || data === null || Array.isArray(data)) throw invalid("A stored document must be an object.");
   let json: string;
   try {

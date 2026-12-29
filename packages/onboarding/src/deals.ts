@@ -155,7 +155,8 @@ export interface Deals {
   read(token: string): Promise<BuyerView>;
   change(token: string, step: BuyerDealStep): Promise<BuyerView>;
   list(actor: Actor, domain: string): Promise<OwnerDeals>;
-  saveRule(actor: Actor, domain: string, rule: DealRule): Promise<void>;
+  /** Checks the shape of `rule` itself and says what is wrong with it. */
+  saveRule(actor: Actor, domain: string, rule: unknown): Promise<void>;
   removeRule(actor: Actor, domain: string, offerId: string): Promise<void>;
   /** `seen` is `updatedAt` of the deal that the owner looked at. */
   decide(actor: Actor, domain: string, id: string, step: OwnerDealStep, seen?: string): Promise<OwnerDeal>;

@@ -45,7 +45,7 @@ type Run = ReturnType<typeof useStepUp>["run"];
 export const loadGrants = async () => (await api<{ grants: Grant[] }>("/api/grants")).grants;
 
 /** An assistant is known by the address of its own description. Any other id is an agent the person registered here. */
-export function assistantHost(grant: Grant): string | undefined {
+function assistantHost(grant: Grant): string | undefined {
   return /^https:\/\//i.test(grant.client.id) ? new URL(grant.client.id).host : undefined;
 }
 

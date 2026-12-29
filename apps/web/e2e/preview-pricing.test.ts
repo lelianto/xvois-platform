@@ -7,20 +7,7 @@ import { type Browser, chromium, type Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
 import { type SiteServer, startSite } from "./site-server";
 
-const elastic = `<article><div><p>Starter</p><div>$29 / month</div><div>
-  <button aria-label="mobile pricing tiers stepper">2,500</button><button aria-label="Increase button">+</button>
-  <button aria-label="Decrease button">-</button><p>for up to 2,500 contacts</p><p>and up to 37,500 emails/month</p>
-  </div></div></article><script>
-  function set(volume, amount, limit) {
-    document.querySelector('[aria-label="mobile pricing tiers stepper"]').textContent = volume;
-    document.querySelector('article > div > div').textContent = amount;
-    document.querySelector('article > div > div:nth-of-type(2) p').textContent = 'for up to ' + volume + ' contacts';
-    document.querySelector('article > div > div:nth-of-type(2) p:nth-of-type(2)').textContent = 'and up to ' + limit + ' emails/month';
-  }
-  document.querySelector('[aria-label="Increase button"]').onclick = () => set('5,000', '$59 / month', '75,000');
-  document.querySelector('[aria-label="Decrease button"]').onclick = () => set('2,500', '$29 / month', '37,500');
-  </script>`;
-const jet = `<article class="pricing__plan-card"><p class="pricing__plan-badge">Starter</p>
+const annual = `<article class="pricing__plan-card"><p class="pricing__plan-badge">Starter</p>
   <p>$8.10/month</p><p>Billed annually</p><p>8,000 emails/month</p></article>`;
 const configured = `<article><h2>Starter</h2><button id="monthly">Monthly</button>
   <button id="annual">Annual</button><p id="selected">5,000 emails monthly</p><p id="amount">$20/month</p></article>
@@ -32,19 +19,13 @@ const configured = `<article><h2>Starter</h2><button id="monthly">Monthly</butto
 const fixtures = createServer((request, response) => {
   if (request.url === "/robots.txt") return void response.writeHead(200, { "content-type": "text/plain" }).end("User-agent: *\nAllow: /");
   const source = request.headers.host?.split(":")[0];
-  const path = source === "elasticemail.localhost" ? "/email-marketing-pricing" : "/pricing/";
+  const path = "/pricing/";
   if (request.url === "/") {
     return void response.writeHead(200, { "content-type": "text/html" }).end(`<h1>Pricing fixture</h1><a href="${path}">Pricing</a>`);
   }
   if (request.url !== path) return void response.writeHead(404).end();
   const body =
-    source === "elasticemail.localhost"
-      ? elastic
-      : source === "configured-mail.localhost"
-        ? configured
-        : source === "mailjet.localhost" || source === "another-mail.localhost"
-          ? jet
-          : "<h2>Lite</h2><p>$ / month</p>";
+    source === "configured-mail.localhost" ? configured : source === "annual-mail.localhost" ? annual : "<h2>Lite</h2><p>$ / month</p>";
   response.writeHead(200, { "content-type": "text/html" }).end(`<main><h1>Pricing</h1>${body}</main>`);
 });
 
@@ -106,37 +87,18 @@ async function preview(host: string) {
   return created.json();
 }
 
-it("shows two observed Elastic prices with their volume and source and keeps the evidence on reload", async () => {
-  const data = await preview("elasticemail.localhost");
-  expect(data.pricingEvidence).toEqual([
-    expect.objectContaining({ status: "observed", price: { amount: 2900, currency: "USD" }, quantity: 2500 }),
-    expect.objectContaining({ status: "observed", price: { amount: 5900, currency: "USD" }, quantity: 5000 }),
-  ]);
-  expect(data.offers.filter((offer: { approvable: boolean }) => offer.approvable)).toEqual([]);
-  await page.getByText("2,500 contacts", { exact: true }).waitFor();
-  await page.getByText("USD 59.00 per month", { exact: true }).waitFor();
-  await page.goto(`/sites/new?preview=${data.id}`);
-  await page.getByText("USD 29.00 per month", { exact: true }).waitFor();
-});
-
-it("shows Mailjet's annual billing condition as evidence requiring review", async () => {
-  const data = await preview("mailjet.localhost");
-  expect(data.pricingEvidence).toEqual([
-    expect.objectContaining({ status: "review", reason: "annual_billing", evidence: "$8.10/month · Billed annually" }),
-  ]);
-  await page.getByText("$8.10/month · Billed annually", { exact: true }).waitFor();
-  expect(data.pricingEvidence[0]).not.toHaveProperty("price");
-});
-
-it("reports the annual commitment on a discovered pricing page for an unconfigured seller", async () => {
-  const data = await preview("another-mail.localhost");
+it("reports the annual commitment on a discovered pricing page and gives no price for it", async () => {
+  const data = await preview("annual-mail.localhost");
   expect(data.pricingEvidence).toEqual([
     expect.objectContaining({
       status: "review",
       reason: "annual_billing",
-      sourceUrl: `http://another-mail.localhost:${port}/pricing/`,
+      sourceUrl: `http://annual-mail.localhost:${port}/pricing/`,
     }),
   ]);
+  expect(data.pricingEvidence[0]).not.toHaveProperty("price");
+  await page.getByText("$8.10/month · Billed annually", { exact: true }).waitFor();
+  await page.goto(`/sites/new?preview=${data.id}`);
   await page.getByText("$8.10/month · Billed annually", { exact: true }).waitFor();
 });
 
@@ -149,13 +111,13 @@ it("reads a separate site's dynamic monthly and annual selector without approvin
   await page.getByText("$180/year · 5,000 emails billed annually", { exact: true }).waitFor();
 });
 
-it("explains which public page needs review when Campaign Monitor has no amount", async () => {
-  const data = await preview("campaignmonitor.localhost");
+it("explains which public page needs review when it has no amount", async () => {
+  const data = await preview("no-price-mail.localhost");
   expect(data.pricingEvidence).toEqual([
     expect.objectContaining({
       status: "review",
       reason: "price_unavailable",
-      sourceUrl: `http://campaignmonitor.localhost:${port}/pricing/`,
+      sourceUrl: `http://no-price-mail.localhost:${port}/pricing/`,
     }),
   ]);
   await page.getByText("XVOIS could not confirm a price on the public pricing page.", { exact: true }).waitFor();

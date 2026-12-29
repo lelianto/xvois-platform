@@ -8,7 +8,6 @@ import { hashArguments, verifyConsent } from "../../../examples/verify-consent.m
 import { startControlServer } from "../src/index.js";
 import { bundleFiles, formCapability, removeTempDirs, tempDir } from "./harness.js";
 
-// biome-ignore lint/suspicious/noExplicitAny: response bodies are checked by the assertions.
 type Json = any;
 
 interface SellerCall {

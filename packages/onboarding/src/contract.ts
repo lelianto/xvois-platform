@@ -81,7 +81,7 @@ export type PreviewPriceEvidence = PreviewPriceSource &
         evidence: string;
         terms?: string;
       }
-    | { status: "review"; reason: "annual_billing" | "price_unavailable" | "browser_unconfirmed" | "page_unavailable"; evidence?: string }
+    | { status: "review"; reason: "annual_billing" | "price_unavailable" | "browser_unconfirmed"; evidence?: string }
   );
 
 /** What a buyer sees of a website that has not joined. Read from its public pages, and approved by nobody. */

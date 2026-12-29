@@ -16,8 +16,7 @@ commitment inside the owner's rules, and signs every offer so that anyone can ch
 
 Built for the [Open Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) challenge.
 
-> Price requests, deals and the example deal are in this repository and not on xvois.com yet. [Run it](#run-it) on your own computer
-> and open `/demo/deal` to play the buyer and the seller, without an account or a key.
+> Try a deal from both sides at [xvois.com/demo/deal](https://xvois.com/demo/deal), without an account or a key.
 
 ## How a deal works
 
@@ -112,5 +111,6 @@ are marked `read` or `irreversible`, and the page asks before an irreversible on
 
 ## Contributing and licence
 
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to start. The code is under the [Apache License 2.0](LICENSE). The licence does not cover
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to start. The code is under the [AGPL-3.0](LICENSE): who changes it and offers it to
+others, also over a network, shares the changed source. For a closed product there is a [commercial licence](COMMERCIAL.md). Neither covers
 the XVOIS name, logo and mascot, or the marks of other companies in `apps/web/public/brand/agents`: see [NOTICE](NOTICE).

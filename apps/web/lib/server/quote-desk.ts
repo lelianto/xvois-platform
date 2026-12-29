@@ -1,5 +1,6 @@
 import { guardedRequest, type GuardedRequestOptions } from "@xvois/shared";
 import { findSellerKey } from "../quote-check";
+import { publicUrlFromEnv } from "./platform";
 import { isLive, type Seller, type SellerDirectory } from "./sellers";
 
 export interface QuoteSeller {
@@ -29,9 +30,9 @@ interface KeyReaderOptions {
 export type PublishedKey = string | false | undefined;
 
 /** Looks at the seller's key file the way a visitor's browser will. */
-export function createKeyReader(options: KeyReaderOptions = {}) {
+function createKeyReader(options: KeyReaderOptions = {}) {
   const now = options.now ?? Date.now;
-  const { origin } = new URL(options.publicUrl ?? process.env.XVOIS_PUBLIC_URL ?? "https://xvois.com");
+  const { origin } = new URL(options.publicUrl ?? publicUrlFromEnv());
   const cache = new Map<string, { at: number; answer: Promise<PublishedKey> }>();
 
   async function look(domain: string, keyId: string): Promise<PublishedKey> {

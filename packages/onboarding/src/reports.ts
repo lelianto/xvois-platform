@@ -10,7 +10,7 @@ export const REPORTS = "site_reports";
 export type Report = { domain: string; reason: string; at: string; open: boolean };
 
 /** The account under which decisions of the operator are kept in the audit log. */
-export const OPERATOR_ACCOUNT = "xvois-operator";
+const OPERATOR_ACCOUNT = "xvois-operator";
 
 export interface Safety {
   /** Anybody may report an agent. Nothing happens to it before a person has looked. */

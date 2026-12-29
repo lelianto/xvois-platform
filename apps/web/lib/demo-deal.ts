@@ -12,7 +12,7 @@ import { parseQuantity } from "./deal-text";
 /** Reserved for examples (RFC 2606), so it can never be a real shop. */
 export const DEMO_SELLER = "team-tools.example";
 export const DEMO_NAME = "Team Tools (example)";
-export const DEMO_PATH = "/demo/deal";
+const DEMO_PATH = "/demo/deal";
 export const DEMO_OFFER = { id: "team_plan", title: "Team plan", amount: 2_000, currency: "USD", unit: "user" } as const;
 export const DEMO_RULE: DealRule = {
   offerId: DEMO_OFFER.id,

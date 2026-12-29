@@ -29,7 +29,7 @@ export function makeKey(): TestKey {
   return { privateKey, publicKey: (publicKey.export({ format: "jwk" }) as { x: string }).x };
 }
 
-export class Clock {
+class Clock {
   private ms: number;
   constructor(start = START) {
     this.ms = Date.parse(start);

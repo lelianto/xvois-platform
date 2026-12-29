@@ -9,7 +9,7 @@ vi.mock("@/lib/server/sellers", () => ({
   getSellers: () => ({ find: found.find }),
   isLive: (seller: { live: boolean }) => seller.live,
 }));
-vi.mock("@/lib/server/platform", () => ({ getPlatform: () => ({ claims: { owner: found.owner } }) }));
+vi.mock("@/lib/server/platform", () => ({ publicUrlFromEnv: () => "https://xvois.com", getPlatform: () => ({ claims: { owner: found.owner } }) }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": "WhatsApp/2.23" }) }));
 vi.mock("next/navigation", () => ({
   notFound: () => {

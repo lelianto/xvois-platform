@@ -5,7 +5,7 @@ import { XvoisError } from "@xvois/shared";
 import { restrictFile } from "./signing-keys.js";
 import type { ConsentRecord, StoredTask } from "./types.js";
 
-export const LEGACY_STATE_FILE = "control-plane.json";
+const LEGACY_STATE_FILE = "control-plane.json";
 
 export interface LegacyState {
   sha256: string;

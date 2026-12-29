@@ -161,7 +161,7 @@ export function SceneFrame({
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
-export const seconds = (ms: number) => `${(ms / 1_000).toFixed(1)} s`;
+const seconds = (ms: number) => `${(ms / 1_000).toFixed(1)} s`;
 
 /** Counts from `start` to `end` on the clock of the scene, then stays. */
 export function Timer({ time, start, end, className }: { time: MotionValue<number>; start: number; end: number; className?: string }) {

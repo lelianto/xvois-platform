@@ -6,7 +6,7 @@ import { createSellerAgents, type SellerAgents } from "./agents";
 import { getDeals } from "./deals";
 import { readBody } from "./body";
 import { type Commerce, getCommerce } from "./commerce";
-import { platformIfReady } from "./platform";
+import { platformIfReady, publicUrlFromEnv } from "./platform";
 import { type PublishedKey, publishedKey } from "./quote-desk";
 import { countResult } from "./results";
 import { clientAddress, createRateLimit } from "./rate-limit";
@@ -215,7 +215,7 @@ export function getSellerAgents(): ReturnType<typeof createSellerAgents> {
   sellerAgents ??= createSellerAgents({
     sellers: getSellers(),
     commerce: getCommerce(),
-    siteUrl: (process.env.XVOIS_PUBLIC_URL ?? "https://xvois.com").replace(/\/+$/, ""),
+    siteUrl: publicUrlFromEnv(),
     count: countResult,
     model: platformIfReady()?.agentModel,
     deals: getDeals,
@@ -227,7 +227,7 @@ export function getSellerAgents(): ReturnType<typeof createSellerAgents> {
 export function getCommerceHttp(): CommerceHttp {
   if (shared) return shared;
   // A test server names its own address, so the cards it shows point to itself.
-  const siteUrl = (process.env.XVOIS_PUBLIC_URL ?? "https://xvois.com").replace(/\/+$/, "");
+  const siteUrl = publicUrlFromEnv();
   const commerce = getCommerce();
   shared = createCommerceHttp({ commerce, agents: getSellerAgents(), siteUrl });
   return shared;

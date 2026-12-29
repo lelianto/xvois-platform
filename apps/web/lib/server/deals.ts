@@ -2,7 +2,6 @@ import {
   buyerDealStepSchema,
   type ConfirmPrice,
   createDeals,
-  type DealRule,
   type Deals,
   type DealsOptions,
   dealEstimateSchema,
@@ -74,7 +73,7 @@ export function createDealsHttp({ api, deals }: { api: Api; deals: Deals }): Dea
     list: (request, domain) => api.signedIn({}, ({ session }) => deals.list(session.actor, domain))(request),
     saveRule: (request, domain) =>
       api.signedIn({ body: z.record(z.string(), z.unknown()) }, async ({ session, body }) => {
-        await deals.saveRule(session.actor, domain, body as unknown as DealRule);
+        await deals.saveRule(session.actor, domain, body);
         return { saved: true };
       })(request),
     removeRule: (request, domain) =>

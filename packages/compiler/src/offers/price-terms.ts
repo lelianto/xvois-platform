@@ -9,23 +9,21 @@ export interface PriceTerms {
 
 export const NO_TERMS: PriceTerms = { tax: { treatment: "unknown" }, fees: [] };
 
-const SUBJECT = String.raw`(?:prices?|pricing|rates|amounts|totals?|tariffs|plans|packages|fees|harga(?:nya)?|tarif|paket|biaya)`;
+const SUBJECT = `(?:prices?|pricing|rates|amounts|totals?|tariffs|plans|packages|fees|harga(?:nya)?|tarif|paket|biaya)`;
 const EXCLUDES = String.raw`(?:excludes?|excluding|(?:is|are)\s+(?:shown\s+)?(?:exclusive\s+of|before|excluding)|(?:do|does)\s+not\s+include|(?:don't|doesn't|not)\s+includ(?:e|ing)|(?:belum|tidak)\s+termasuk|di\s*luar)`;
 const INCLUDES = String.raw`(?:includes?|including|(?:is|are)\s+inclusive\s+of|(?:sudah\s+)?termasuk)`;
-const TAX = String.raw`(?:vat|gst|hst|sst|ppn|pajak|tax(?:es)?)(?![a-z])`;
+const TAX = `(?:vat|gst|hst|sst|ppn|pajak|tax(?:es)?)(?![a-z])`;
 /** "tax reports" and "tax advice" are products, not a tax on the price. */
 const TAX_AS_COST = new RegExp(
   String.raw`(?<![a-z])${TAX}(?=\s*(?:$|[.,;()&/+\d%*]|(?:and|or|at|of|in|is|are|will|plus|where|which|as|yang|dan|atau|serta|sebesar)(?![a-z])))`,
   "i",
 );
 
-const SUBJECT_EXCLUDES = new RegExp(String.raw`(?<![a-z])${SUBJECT}(?![a-z])[^.]{0,60}?(?<![a-z])${EXCLUDES}(?![a-z])(.*)$`, "i");
-const SUBJECT_INCLUDES = new RegExp(String.raw`(?<![a-z])${SUBJECT}(?![a-z])[^.]{0,60}?(?<![a-z])${INCLUDES}(?![a-z])(.*)$`, "i");
+const SUBJECT_EXCLUDES = new RegExp(`(?<![a-z])${SUBJECT}(?![a-z])[^.]{0,60}?(?<![a-z])${EXCLUDES}(?![a-z])(.*)$`, "i");
+const SUBJECT_INCLUDES = new RegExp(`(?<![a-z])${SUBJECT}(?![a-z])[^.]{0,60}?(?<![a-z])${INCLUDES}(?![a-z])(.*)$`, "i");
 const LEADING_EXCLUDES = new RegExp(String.raw`^[\s*(]*(?:excl\.?|plus|exclusive\s+of|${EXCLUDES})(?![a-z])(.*)$`, "i");
-const COSTS_ADDED = new RegExp(
-  String.raw`(?:not\s+included|excluded|extra|(?:will\s+be|are|is)\s+(?:added|charged)|(?:belum|tidak)\s+termasuk|ditambahkan|dikenakan)(?![a-z])`,
-  "i",
-);
+const COSTS_ADDED =
+  /(?:not\s+included|excluded|extra|(?:will\s+be|are|is)\s+(?:added|charged)|(?:belum|tidak)\s+termasuk|ditambahkan|dikenakan)(?![a-z])/i;
 const COSTS_INCLUDED = /(?:(?:are|is)\s+(?:already\s+)?included|sudah\s+termasuk)(?![a-z])/i;
 /** A promise with a condition or a negation may not hold for this buyer. */
 const DOUBTFUL =

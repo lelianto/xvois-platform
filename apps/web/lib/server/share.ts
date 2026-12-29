@@ -12,7 +12,7 @@ import type { ShareAnswer, ShareCard } from "./share-picture";
 /** What a link to a page of this site looks like in a chat, a mail or a post. */
 
 export type PictureKind = "png" | "gif";
-export const SHARE_SIZES = { png: { width: 1200, height: 630 }, gif: { width: 800, height: 420 } } as const;
+const SHARE_SIZES = { png: { width: 1200, height: 630 }, gif: { width: 800, height: 420 } } as const;
 
 /** Slack and Discord play a moving picture. Others show its first frame or spoil it, so they get the still one. */
 export const pictureKindFor = (userAgent: string | null): PictureKind =>
@@ -139,12 +139,6 @@ const PAGES = {
     note: "An example. Nothing is for sale",
   },
   "demo-checkout": { name: "Demo checkout", question: "What would I pay?", answer: "Look, don't pay", note: "A demo. No payment is taken" },
-  "demo-negotiation": {
-    name: "Simulasi negosiasi",
-    question: "Bisa lebih murah?",
-    answer: "Lihat simulasi",
-    note: "Contoh percakapan dua agen, bukan penawaran",
-  },
   tools: {
     name: "XVOIS on this computer",
     question: "What may an agent do here?",

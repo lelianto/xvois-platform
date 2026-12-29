@@ -37,7 +37,7 @@ const READ_ERRORS: Record<string, string> = {
   TOO_MANY_REDIRECTS: "The website keeps sending visitors to another address. Try the address you end up at.",
 };
 
-export const readProblem = (error: unknown) => (error instanceof SitesError && READ_ERRORS[error.code]) || messageOf(error);
+const readProblem = (error: unknown) => (error instanceof SitesError && READ_ERRORS[error.code]) || messageOf(error);
 
 const CAN_START_MANUALLY = new Set(["BLOCKED_BY_ROBOTS", "BLOCKED_BY_WEBSITE", "FETCH_FAILED", "FETCH_TIMEOUT"]);
 
@@ -401,7 +401,6 @@ const PRICE_REVIEW_TEXT = {
   annual_billing: "The page indicates annual billing. Confirm the total charge and commitment before using this price.",
   price_unavailable: "XVOIS could not confirm a price on the public pricing page.",
   browser_unconfirmed: "XVOIS could not confirm an updated price for this volume in the browser.",
-  page_unavailable: "XVOIS could not read the public pricing page.",
 } as const;
 
 function PricingEvidenceRow({ item }: { item: PreviewPriceEvidence }) {

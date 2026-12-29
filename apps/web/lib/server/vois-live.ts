@@ -333,7 +333,7 @@ export function createVoisLive({ connect, model, find, admit }: VoisLiveOptions)
 }
 
 /** Keeps one buyer from using up the budget of a day. */
-export function admitFrom(store: Store, now: () => number = Date.now) {
+function admitFrom(store: Store, now: () => number = Date.now) {
   return (client: string) =>
     countUse(store, now(), [{ key: `vois-live:${clientKey(client)}`, max: 20, windowMs: DAY_MS, message: "Talk to Vois again tomorrow." }]);
 }

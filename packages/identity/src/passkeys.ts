@@ -14,7 +14,7 @@ import { digest } from "./accounts-keys.js";
 import type { Account } from "./contract.js";
 import type { Flows } from "./sessions-flows.js";
 
-export const PASSKEY_FLOW_MS = 5 * 60_000;
+const PASSKEY_FLOW_MS = 5 * 60_000;
 export const MAX_PASSKEYS = 10;
 const ADD = "passkey-add";
 const SIGN_IN = "passkey-sign-in";

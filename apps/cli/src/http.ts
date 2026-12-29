@@ -191,10 +191,6 @@ export async function listenOnHost(server: Server, port: number, host = "127.0.0
   return typeof address === "object" && address ? address.port : port;
 }
 
-export function listenOnLoopback(server: Server, port: number): Promise<number> {
-  return listenOnHost(server, port, "127.0.0.1");
-}
-
 export function closeServer(server: Server): Promise<void> {
   return new Promise<void>((resolveClose, rejectClose) => {
     server.close((error) => (error ? rejectClose(error) : resolveClose()));
