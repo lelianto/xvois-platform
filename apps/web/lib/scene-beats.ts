@@ -30,7 +30,7 @@ const SLOW = { from: 0.25, way: 0.38 };
 const SLOW_SPEED = (1 - 2 * SLOW.way) / (1 - 2 * SLOW.from);
 
 /** How far a glide is, from 0 to 1. The speed never jumps. */
-export function glide(share: number): number {
+function glide(share: number): number {
   if (share > 0.5) return 1 - glide(1 - share);
   if (share >= SLOW.from) return SLOW.way + (share - SLOW.from) * SLOW_SPEED;
   const at = share / SLOW.from;

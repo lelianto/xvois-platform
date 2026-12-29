@@ -39,10 +39,10 @@ export interface SitesHttp {
 const question = z.strictObject({ question: z.string().trim().min(1).max(1_000) });
 const reason = z.string().trim().min(1).max(1_000);
 
-/** The routes that the pages call. The service checks the rights, so nothing here decides who may do what. */
 /** Never takes a token: that one is made here and stays here. */
 const proofMethod = z.strictObject({ method: z.enum(DOMAIN_VERIFICATION_METHODS) });
 
+/** The routes that the pages call. The service checks the rights, so nothing here decides who may do what. */
 export function createSitesHttp(options: {
   api: Api;
   sites: SiteService;

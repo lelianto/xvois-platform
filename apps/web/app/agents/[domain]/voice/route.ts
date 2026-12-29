@@ -2,8 +2,9 @@ import { createNativeVoiceTurn } from "@xvois/ai";
 import { z } from "zod";
 import { readBody } from "@/lib/server/body";
 import { getSellerAgents } from "@/lib/server/http";
+import { logError } from "@/lib/server/log";
 import { siteLive } from "@/lib/server/live-spend";
-import { getPlatform } from "@/lib/server/platform";
+import { getPlatform, publicUrlFromEnv } from "@/lib/server/platform";
 import { clientAddress, createRateLimit } from "@/lib/server/rate-limit";
 import { voiceConfig, VOICE_INPUT_RATE, VOICE_SECONDS } from "@/lib/voice";
 
@@ -28,7 +29,7 @@ let voice: ReturnType<typeof createNativeVoiceTurn> | undefined;
 export async function POST(request: Request, { params }: { params: Promise<{ domain: string }> }) {
   const config = voiceConfig(process.env);
   if (!config) return new Response(null, { status: 404, headers });
-  const origin = new URL(process.env.XVOIS_PUBLIC_URL ?? "https://xvois.com").origin;
+  const origin = new URL(publicUrlFromEnv()).origin;
   if (request.headers.get("origin") !== origin) return new Response(null, { status: 403, headers });
   if (!/^application\/json\b/i.test(request.headers.get("content-type") ?? "")) return new Response(null, { status: 415, headers });
   const ip = clientAddress(request.headers);
@@ -66,7 +67,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ dom
       },
     });
     return Response.json(result, { headers });
-  } catch {
+  } catch (error) {
+    logError("seller voice failed", error);
     return new Response(null, { status: 502, headers });
   } finally {
     active -= 1;

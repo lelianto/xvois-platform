@@ -4,7 +4,7 @@ import type { Account } from "@xvois/identity";
 import { createIsolatedReader, createSites, type Sites, type SitesOptions } from "@xvois/onboarding";
 import type { ExcerptSelector } from "@xvois/runtime";
 import { logError } from "./log";
-import { previewPricingEvidence, previewPricingPath } from "./preview-pricing";
+import { previewPricingEvidence } from "./preview-pricing";
 
 type Parts = Pick<SitesOptions, "store" | "claims" | "audit" | "mailer" | "publicUrl"> & {
   allowLoopback: boolean;
@@ -51,7 +51,6 @@ export function createSitesFromEnv(env: Record<string, string | undefined>, part
       stuckMs: STUCK_MS,
       totalMs: 30_000,
     }),
-    pricingPath: (url) => previewPricingPath(url, parts.allowLoopback),
     pricingEvidence: previewPricingEvidence({
       allowLoopback: parts.allowLoopback,
       executablePath: env.CHROME,

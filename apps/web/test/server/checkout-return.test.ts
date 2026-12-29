@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkoutStatusSellers, createCheckoutStatus } from "../../lib/server/checkout-status.js";
+import { checkoutStatusSellers, createCheckoutStatus, returnSeller } from "../../lib/server/checkout-status.js";
 
 const token = "a".repeat(43);
 const seller = "mail.example";
@@ -22,6 +22,24 @@ function setup() {
   const status = createCheckoutStatus({ [seller]: url }, { fetchImpl, resolver: async () => ["93.184.215.14"] });
   return { answer, fetchImpl, status };
 }
+
+describe("the seller of a return link", () => {
+  const one = { [seller]: url };
+  const two = { ...one, "shop.example": "https://shop.example/status" };
+
+  it("is the named seller, when that seller shares its status", () => {
+    expect(returnSeller("shop.example", two)).toBe("shop.example");
+    expect(returnSeller("absent.example", one)).toBeUndefined();
+    expect(returnSeller("toString", one)).toBeUndefined();
+    expect(returnSeller([seller, seller], one)).toBeUndefined();
+  });
+
+  it("is the only seller when the link names none, and never a guess between sellers", () => {
+    expect(returnSeller(undefined, one)).toBe(seller);
+    expect(returnSeller(undefined, two)).toBeUndefined();
+    expect(returnSeller(undefined, {})).toBeUndefined();
+  });
+});
 
 describe("checkout status of a seller", () => {
   it("sends only the status code to the seller and returns only the checkout state", async () => {

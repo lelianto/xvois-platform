@@ -71,6 +71,7 @@ export async function readConfiguredPricing(config: Calculator, executablePath?:
             (element, fields) => {
               const visible = (selector: string) => {
                 const matches = [...element.querySelectorAll<HTMLElement>(selector)].filter((node) => node.checkVisibility());
+                // biome-ignore lint/performance/useDomNodeTextContent: a price that the page hides must not be read.
                 return matches.length === 1 ? matches[0].innerText.replace(/\s+/g, " ").trim().slice(0, 250) : "";
               };
               return { plan: visible(fields.plan), amount: visible(fields.price), selected: visible(fields.selected) };

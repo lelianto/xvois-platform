@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { XvoisError } from "@xvois/shared";
 import { createCompactSigner, type CompactKeySigner } from "@xvois/trust";
 
-export const KEYS_FILE = "control-plane-keys.json";
+const KEYS_FILE = "control-plane-keys.json";
 export const MASTER_KEY_ENV = "XVOIS_CONTROL_PLANE_MASTER_KEY";
 
 export interface WorkspaceKeys {

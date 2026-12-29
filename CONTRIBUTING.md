@@ -30,7 +30,9 @@ or to the tools of its agent, rebuild the public agent files as `scripts/build_w
 - Work on a branch. `main` takes changes only through a pull request.
 - Say what changes for a person who uses it, and how you checked it.
 - Keep it small. One topic for each pull request.
-- Your contribution is under the [Apache License 2.0](LICENSE).
+- Your contribution is under the [AGPL-3.0](LICENSE), and you keep your copyright. By opening a pull request you also allow the owner of
+  XVOIS to offer your contribution under other terms, such as the [commercial licence](COMMERCIAL.md), and you confirm that you may give
+  this permission.
 
 Report security problems privately, see [SECURITY.md](SECURITY.md). Everybody here follows the
 [code of conduct](CODE_OF_CONDUCT.md).

@@ -11,6 +11,7 @@ import {
 } from "@xvois/protocol-adapters";
 import { XVOIS_VERSION, XvoisError } from "@xvois/shared";
 import type { Commerce } from "./commerce";
+import { logError } from "./log";
 import { clientAddress } from "./rate-limit";
 import type { CountResult } from "./results";
 import { isLive, publicKeyOf, type Seller, type SellerDirectory } from "./sellers";
@@ -119,7 +120,7 @@ export function createSellerAgents(options: {
     if (!deals || !siteId || !key || quotesPaused) return undefined;
     // Without them the agent still answers questions and signs quotes.
     const offers = await deals.offers(domain).catch((error: unknown) => {
-      console.error("the deals of a seller could not be read", error);
+      logError("the deals of a seller could not be read", error);
       return [];
     });
     if (offers.length === 0) return undefined;

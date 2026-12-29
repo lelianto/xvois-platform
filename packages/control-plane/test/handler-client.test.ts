@@ -75,7 +75,7 @@ describe("HTTP action handler client", () => {
         expect(seen.method).toBe("POST");
         expect(seen.url).toBe("/book");
         expect(seen.headers?.["x-client"]).toBe("xvois");
-        expect(seen.headers?.["authorization"]).toBe("Bearer secret-token");
+        expect(seen.headers?.authorization).toBe("Bearer secret-token");
         expect(seen.headers?.["idempotency-key"]).toBe("task-1:0");
         expect(JSON.parse(seen.body ?? "{}")).toEqual({
           capabilityId: "submit_booking",

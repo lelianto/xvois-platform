@@ -41,7 +41,7 @@ const { start: answer } = at("answer");
 const END = WEBSITE_ROUND_MS;
 
 /** The pointer presses here. */
-export const PRESS = approve + 800;
+const PRESS = approve + 800;
 /** Typing takes this part of the first phase. Before it, the agent of the last round widens to an empty bar. */
 export const TYPING = { start: 500, end: 1_500 };
 const OPEN = { start: 1_600, end: opened };
@@ -180,7 +180,7 @@ export const TRACKS = {
 } satisfies Record<string, Track>;
 
 /** When the reading line has passed a price. The page shows the prices from 176 to 304. */
-export const readAt = (index: number) => read + 950 + index * 220;
+const readAt = (index: number) => read + 950 + index * 220;
 /** A price leaves the page, becomes data, and then goes into the agent. One after another, so the eye can follow each. */
 export function priceTracks(index: number): { y: Track; scale: Track; shown: Track; marked: Track; checked: Track } {
   const page = 176 + index * 44;

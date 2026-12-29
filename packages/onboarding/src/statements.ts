@@ -22,7 +22,7 @@ export const typed = (max: number) =>
     )
     .pipe(z.string().min(1).max(max));
 
-export const ownerStatementSchema = z.discriminatedUnion("kind", [
+const ownerStatementSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("fact"), text: typed(500) }),
   z.strictObject({ kind: z.literal("tax"), offerId, included: z.boolean(), ratePercent: z.number().min(0).max(100).optional() }),
   z

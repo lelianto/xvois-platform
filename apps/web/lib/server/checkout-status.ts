@@ -34,6 +34,15 @@ export function checkoutStatusSellers(value?: string): Record<string, string> {
   }
 }
 
+/** The seller that a return link is about. A link without a name can only mean the one seller that shares its status. */
+export function returnSeller(requested: string | string[] | undefined, sellers: Record<string, string>): string | undefined {
+  if (requested === undefined) {
+    const domains = Object.keys(sellers);
+    return domains.length === 1 ? domains[0] : undefined;
+  }
+  return typeof requested === "string" && Object.hasOwn(sellers, requested) ? requested : undefined;
+}
+
 /** `sellers` holds the status address of each seller, see `checkoutStatusSellers`. No seller is known without it. */
 export function createCheckoutStatus(sellers: Record<string, string>, network: Pick<GuardedRequestOptions, "resolver" | "fetchImpl"> = {}) {
   return async (request: Request): Promise<Response> => {

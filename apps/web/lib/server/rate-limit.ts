@@ -1,3 +1,5 @@
+import { clientKey } from "@xvois/onboarding";
+
 export interface RateLimitOptions {
   perClient: number;
   /** Limit for all clients together, which also bounds how many clients are remembered. */
@@ -26,7 +28,10 @@ export function createRateLimit({ perClient, total, windowMs, now = Date.now }: 
   };
 }
 
-/** Cloud Run appends the address it saw. Everything before that comes from the client and proves nothing. */
+/**
+ * Who a request counts for: the address that Cloud Run appended, or its whole network for IPv6. Everything before that comes
+ * from the client and proves nothing.
+ */
 export function clientAddress(headers: Pick<Headers, "get">): string {
-  return headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
+  return clientKey(headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown");
 }

@@ -1,5 +1,5 @@
 /** Where a person lands after signing in when no page asked for it. */
-export const AFTER_SIGN_IN = "/sites";
+const AFTER_SIGN_IN = "/sites";
 
 /** Loads a page anew, so nothing of the session before stays on it. Refuses addresses that would run as a script. */
 export function go(address: string): void {

@@ -9,7 +9,7 @@ export interface Crumb {
 }
 
 /** The pages above this one. The links are plain, because quote pages need a new document: see `quotePath`. */
-export function Breadcrumb({ trail, here }: { trail: readonly Crumb[]; here: string }) {
+function Breadcrumb({ trail, here }: { trail: readonly Crumb[]; here: string }) {
   return (
     <nav aria-label="Breadcrumb">
       <ol className="flex flex-wrap items-center gap-x-2 text-note text-muted">

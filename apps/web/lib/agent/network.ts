@@ -55,7 +55,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** A name every model provider accepts as a tool name. */
-export function toolName(name: string): string {
+function toolName(name: string): string {
   return (
     name
       .replace(/[^A-Za-z0-9_]/g, "_")

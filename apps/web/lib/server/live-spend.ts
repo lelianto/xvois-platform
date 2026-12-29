@@ -14,7 +14,7 @@ const HEARD_BYTES_PER_MS = 32;
 const SPOKEN_BYTES_PER_MS = 48;
 
 /** More than the longest conversation should cost. This much is held back when one starts. */
-export const LIVE_SESSION_USD = 0.15;
+const LIVE_SESSION_USD = 0.15;
 export const LIVE_OVER_BUDGET = "budget";
 
 const bytesOf = (base64: string) => Buffer.byteLength(base64, "base64");

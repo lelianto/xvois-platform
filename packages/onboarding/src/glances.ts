@@ -11,7 +11,7 @@ import { HOLDS, type Hold, offerItem } from "./site-record.js";
 import type { WebsiteReader } from "./website-reader.js";
 
 /** Websites that XVOIS leaves out of the search, because their owner asked for it. */
-export const HIDDEN = "search_hidden";
+const HIDDEN = "search_hidden";
 type Hidden = { domain: string; hidden: boolean; reason: string; at: string };
 
 /** What was read, so the next buyer gets it at once. The id starts with the time until which it counts. */

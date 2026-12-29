@@ -6,11 +6,11 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /** From an address to a live agent. The same four steps on every page of the way, also when the person signs in. */
-export const AGENT_STEPS = ["Your website", "Preview", "Prove the domain", "Approve and go live"] as const;
+const AGENT_STEPS = ["Your website", "Preview", "Prove the domain", "Approve and go live"] as const;
 export type AgentStep = 0 | 1 | 2 | 3;
 
 /** Where the person is. A phone has no room for four names, so it names the current one. */
-export function StepBar({ current }: { current: AgentStep }) {
+function StepBar({ current }: { current: AgentStep }) {
   return (
     <div className="mx-auto max-w-bar">
       <ol aria-label="Steps" className="flex gap-2">

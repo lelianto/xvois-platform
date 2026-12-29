@@ -3,10 +3,10 @@ import { fileURLToPath } from "node:url";
 
 const ASSET_PATH_PATTERN = /^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
 
-export const BROWSER_FONT_ASSETS = ["mona-sans-latin-wght-normal.woff2"] as const;
+const BROWSER_FONT_ASSETS = ["mona-sans-latin-wght-normal.woff2"] as const;
 
 /** Resolves a static browser asset from both src (tsx) and dist (compiled). */
-export function browserAssetPath(name: string): string {
+function browserAssetPath(name: string): string {
   const segments = name.split("/");
   if (!ASSET_PATH_PATTERN.test(name) || segments.some((segment) => segment === ".." || segment === ".")) {
     throw new Error(`Invalid browser asset name: ${name}`);

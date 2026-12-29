@@ -71,7 +71,7 @@ export interface Accounts {
 
 const identityId = (provider: IdentityProvider, subject: string) => digest("identity", provider, subject);
 
-export const toAccount = ({ id, email, name, createdAt }: AccountRecord): Account => ({ id, email, ...(name ? { name } : {}), createdAt });
+const toAccount = ({ id, email, name, createdAt }: AccountRecord): Account => ({ id, email, ...(name ? { name } : {}), createdAt });
 
 export const otherAccount = () =>
   new XvoisError("CONFLICT", "This belongs to another account than the one you are signed in to. Sign out first.", {

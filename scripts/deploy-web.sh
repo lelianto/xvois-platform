@@ -43,9 +43,6 @@ commit="$(git rev-parse --short HEAD)"
 # Each secret must exist in Secret Manager first, see docs/self-hosting.md.
 secrets=(
   XVOIS_QUOTE_SIGNING_KEY=xvois-quote-signing-key
-  XVOIS_CONSENT_SIGNING_KEY=xvois-consent-signing-key
-  XVOIS_OWNER_TOKEN=xvois-owner-token
-  XVOIS_SWEEP_TOKEN=xvois-sweep-token
   XVOIS_AUTH_SECRET=xvois-auth-secret
   XVOIS_SELLER_MASTER_KEY=xvois-seller-master-key
   XVOIS_GOOGLE_CLIENT_SECRET=xvois-google-client-secret
@@ -57,7 +54,6 @@ settings=(
   XVOIS_SELLERS_DIR=/app/deploy/sellers
   XVOIS_STORE=firestore
   XVOIS_FIRESTORE_DATABASE=xvois-orders
-  "XVOIS_ORDERS_ENABLED=${XVOIS_ORDERS_ENABLED:-false}"
   "XVOIS_DEALS=${XVOIS_DEALS:-false}"
   "XVOIS_OFFER_COMPARISON_PILOT=${XVOIS_OFFER_COMPARISON_PILOT:-}"
   "XVOIS_CHECKOUT_STATUS_ENDPOINTS=${XVOIS_CHECKOUT_STATUS_ENDPOINTS:-}"
@@ -65,7 +61,6 @@ settings=(
   # The seller that publishes XVOIS_QUOTE_SIGNING_KEY on its own domain. Every other seller gets a key from the master key.
   "XVOIS_QUOTE_KEY_DOMAIN=${XVOIS_QUOTE_KEY_DOMAIN?Set XVOIS_QUOTE_KEY_DOMAIN, or make it empty when no seller has its own key}"
   XVOIS_QUOTE_KEY_ID=xvois-2026-12
-  XVOIS_CONSENT_KEY_ID=xvois-consent-2026-12
   "XVOIS_PUBLIC_URL=${XVOIS_PUBLIC_URL:-https://xvois.com}"
   "XVOIS_GOOGLE_CLIENT_ID=${XVOIS_GOOGLE_CLIENT_ID:?Set XVOIS_GOOGLE_CLIENT_ID}"
   "XVOIS_MAIL_API_URL=${XVOIS_MAIL_API_URL:?Set XVOIS_MAIL_API_URL}"

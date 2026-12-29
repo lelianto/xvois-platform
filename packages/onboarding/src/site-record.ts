@@ -26,7 +26,7 @@ import { applyStatements } from "./statements.js";
 export const SITES = "sites";
 export const HOLDS = "site_holds";
 /** An approval holds while the website stays the same. A part that nobody could read for this long does not count. */
-export const MAX_UNSEEN_DAYS = 7;
+const MAX_UNSEEN_DAYS = 7;
 const WARN_BEFORE_DAYS = 30;
 /** Before the agent stops using data that nobody updated. */
 const WARN_UNSEEN_DAYS = 2;
@@ -115,7 +115,7 @@ export const descriptionFingerprint = (offer: Offer): string => fingerprintOf(de
 
 type Site = Pick<SiteRecord, "siteUrl" | "approvals">;
 
-export const statedOffers = ({ siteUrl, approvals }: Site, offers: readonly Offer[]) =>
+const statedOffers = ({ siteUrl, approvals }: Site, offers: readonly Offer[]) =>
   applyStatements(offers, approvals?.statements ?? [], {
     siteUrl,
     at: approvals?.approvedAt ?? new Date(0).toISOString(),
@@ -239,8 +239,7 @@ export function proofOf(record: SiteRecord, ownership: Ownership | undefined): P
   return ownership.hosts.includes(record.host) ? ownership.status : "none";
 }
 
-export const needsReview = (record: Pick<SiteRecord, "domain" | "lookalike">): boolean =>
-  record.lookalike || isLookalikeDomain(record.domain);
+const needsReview = (record: Pick<SiteRecord, "domain" | "lookalike">): boolean => record.lookalike || isLookalikeDomain(record.domain);
 
 export interface Situation {
   record: SiteRecord;
@@ -266,7 +265,7 @@ export function mayAnswer(situation: Situation): boolean {
 }
 
 /** Until when each part holds. A part in which nothing is approved has no end. */
-export function endsOf(approvals: Approvals): Partial<Record<ContentPart, string>> {
+function endsOf(approvals: Approvals): Partial<Record<ContentPart, string>> {
   const { pages, offers, facts, links, expiresAt, pagesUntil = expiresAt } = approvals;
   return {
     ...(offers.length > 0 || links ? { prices: expiresAt } : {}),

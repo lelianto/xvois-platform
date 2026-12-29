@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
 
-export function freePort(): Promise<number> {
+function freePort(): Promise<number> {
   return new Promise((done, fail) => {
     const probe = createServer().once("error", fail);
     probe.listen(0, "127.0.0.1", () => {
@@ -27,7 +27,6 @@ export async function startSite(options: {
   root: string;
   host: "127.0.0.1" | "localhost";
   env: (url: string) => Record<string, string>;
-  nodeArgs?: string[];
 }): Promise<SiteServer> {
   const { root } = options;
   if (!existsSync(resolve(root, "apps/web/.next/BUILD_ID"))) throw new Error("Build the site first: npm run build:web");
@@ -45,24 +44,20 @@ export async function startSite(options: {
 
   async function start(): Promise<void> {
     // The server is started directly, so stopping this process stops the server itself.
-    const server = spawn(
-      process.execPath,
-      [...(options.nodeArgs ?? []), resolve(root, "scripts/web-server.mjs"), "start", "-H", "127.0.0.1", "-p", String(port)],
-      {
-        cwd: resolve(root, "apps/web"),
-        env: {
-          ...process.env,
-          NODE_ENV: "production",
-          NEXT_TELEMETRY_DISABLED: "1",
-          XVOIS_LOCAL_TOOLS: "",
-          XVOIS_AGENT_MODEL: "",
-          DEEPSEEK_API_KEY: "",
-          XVOIS_PUBLIC_URL: url,
-          ...options.env(url),
-        },
-        stdio: ["ignore", "pipe", "pipe"],
+    const server = spawn(process.execPath, [resolve(root, "scripts/web-server.mjs"), "start", "-H", "127.0.0.1", "-p", String(port)], {
+      cwd: resolve(root, "apps/web"),
+      env: {
+        ...process.env,
+        NODE_ENV: "production",
+        NEXT_TELEMETRY_DISABLED: "1",
+        XVOIS_LOCAL_TOOLS: "",
+        XVOIS_AGENT_MODEL: "",
+        DEEPSEEK_API_KEY: "",
+        XVOIS_PUBLIC_URL: url,
+        ...options.env(url),
       },
-    );
+      stdio: ["ignore", "pipe", "pipe"],
+    });
     child = server;
     const keep = (chunk: Buffer) => {
       log += chunk.toString();

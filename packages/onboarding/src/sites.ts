@@ -26,7 +26,6 @@ export interface SitesOptions {
   quickReader?: WebsiteReader;
   /** Looks at one price before it is signed. Without it that is the reader of owners. */
   priceReader?: WebsiteReader;
-  pricingPath?: PreviewsOptions["pricingPath"];
   pricingEvidence?: PreviewsOptions["pricingEvidence"];
   mailer: Mailer;
   /** The mail address of an account. */
@@ -84,7 +83,6 @@ export function createSites(options: SitesOptions): Sites {
     now,
     sleep,
     pricingEvidence: options.pricingEvidence,
-    pricingPath: options.pricingPath,
   });
   const results = createResults({ store, now, ...report });
   const tools = createSiteService({

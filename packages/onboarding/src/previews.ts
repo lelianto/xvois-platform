@@ -12,9 +12,9 @@ import type { WebsiteReader } from "./website-reader.js";
 export const PREVIEWS = "site_previews";
 const SHARED = "site_preview_addresses";
 const HOUR_MS = 3_600_000;
-export const PREVIEW_MS = DAY_MS;
+const PREVIEW_MS = DAY_MS;
 /** People who ask for the same address within this time get the same preview, and the website is read once. */
-export const SHARED_MS = 15 * 60_000;
+const SHARED_MS = 15 * 60_000;
 
 export type PreviewRecord = {
   domain: string;
@@ -42,7 +42,6 @@ export interface PreviewsOptions {
   store: Store;
   contents: ContentStore;
   reader: WebsiteReader;
-  pricingPath?: (siteUrl: string) => string | undefined;
   pricingEvidence?: (content: SiteContent) => Promise<PreviewPriceEvidence[]>;
   places: Places;
   allowLoopback: boolean;
@@ -124,8 +123,7 @@ export function createPreviews(options: PreviewsOptions): Previews {
 
   function readWebsite(address: string) {
     return places.run(async () => {
-      const pricingPath = options.pricingPath?.(address);
-      const content = await reader.read(address, pricingPath ? { pricingPath } : undefined);
+      const content = await reader.read(address);
       const pricingEvidence = await options.pricingEvidence?.(content);
       return { content, pricingEvidence };
     });

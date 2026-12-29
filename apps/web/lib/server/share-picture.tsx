@@ -24,7 +24,7 @@ export interface ShareAnswer {
   note?: string;
 }
 
-export const SHARE_SIZE = { width: 1200, height: 630 } as const;
+const SHARE_SIZE = { width: 1200, height: 630 } as const;
 /** Smaller, so it loads quickly in a chat. */
 const MOTION_SIZE = { width: 800, height: 420 } as const;
 

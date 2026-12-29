@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { XvoisError } from "@xvois/shared";
 import { restrictFile } from "./signing-keys.js";
 
-export const STATE_DB_FILE = "control-plane.db";
+const STATE_DB_FILE = "control-plane.db";
 const SCHEMA_VERSION = 1;
 const BUSY_TIMEOUT_MS = 5000;
 

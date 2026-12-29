@@ -105,7 +105,7 @@ States: `consent_requested` and `fulfilled` map to `TASK_STATE_INPUT_REQUIRED`; 
 `TASK_STATE_REJECTED`; `canceled` and `expired` to `TASK_STATE_CANCELED`; `disputed` to `TASK_STATE_INPUT_REQUIRED`.
 
 A buyer identifies itself with `Authorization: Bearer <buyer key>`. Reading offers and quotes needs no key.
-Order actions are refused unless `XVOIS_ORDERS_ENABLED=true`.
+The website takes no orders: order actions are always refused there.
 
 ### One agent per seller
 

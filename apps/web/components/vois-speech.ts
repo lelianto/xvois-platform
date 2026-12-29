@@ -23,7 +23,7 @@ interface Recognition {
 /** Browsers stop to listen after a few silent seconds. Vois listens again until this much time went by. */
 const QUIET_MS = 20_000;
 /** What the buyer says is sent once they were quiet for this long. */
-export const PAUSE_MS = 5_000;
+const PAUSE_MS = 5_000;
 const VOICES_MS = 2_500;
 
 function recognizer() {
