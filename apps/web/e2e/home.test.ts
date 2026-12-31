@@ -178,6 +178,13 @@ describe("home page", () => {
     expect(new URL((await logo.getAttribute("src")) ?? "", inject("baseUrl")).pathname).toBe("/_next/image");
     await page.waitForLoadState("networkidle");
     expect(requests.some((request) => request.url().endsWith("/xvois_com.network.json"))).toBe(false);
+    // The checker of the challenge looks for the chat without scrolling, and skips what is transparent.
+    await page.locator('[data-home-reveal="waiting"]').first().waitFor({ state: "attached" });
+    expect(
+      await page
+        .locator('[data-agent-check="key"]')
+        .evaluate((field) => field.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })),
+    ).toBe(true);
 
     const network = page.waitForResponse(/\/xvois_com\.network\.json$/);
     await page.locator("#agent-chat").scrollIntoViewIfNeeded();

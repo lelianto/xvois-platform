@@ -443,6 +443,8 @@ describe("from a website to a live agent", () => {
     expect(await askAgent("How much is a bike check?")).toContain("19.00");
     expect(await askAgent("Are dogs welcome?")).toContain("Dogs are welcome");
 
+    // The list of live sellers is kept for some seconds, and was read just before the agent went live.
+    await expect.poll(() => discoverSellerCard(DOMAIN), { timeout: 10_000, interval: 250 }).toBeDefined();
     const card = await discoverSellerCard(DOMAIN);
     if (!card) throw new Error("The published seller was not discoverable in the public AI catalog.");
     const client = await new ClientFactory().createFromUrl(card, "");

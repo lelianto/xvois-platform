@@ -102,11 +102,11 @@ export function AgentChat() {
   // Someone who said no, or met an error, can ask again. Prices already shown need no second button.
   const unread = (site?.partners ?? []).filter((partner) => !shown.some(({ ref }) => ref.url === partner.url));
 
+  // Not a `data-home-card`: those stay transparent until somebody scrolls, and the challenge checker skips a chat it cannot see.
   return (
     <section
       ref={cardRef}
       data-agent-chat
-      data-home-card
       aria-labelledby="agent-chat-title"
       onFocus={() => {
         if (!site) void loadAgent().catch(() => undefined);
