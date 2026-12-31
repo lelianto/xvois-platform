@@ -7,6 +7,14 @@ export function PageContainer({ className, ...props }: React.ComponentProps<"div
   return <div data-slot="page-container" className={cn("mx-auto w-full max-w-page px-4 sm:px-8", className)} {...props} />;
 }
 
+export function PageMain(props: React.ComponentProps<"main">) {
+  return <main id="main" {...props} />;
+}
+
+export function PageTitle({ className, compact, ...props }: React.ComponentProps<"h1"> & { compact?: boolean }) {
+  return <h1 className={cn(compact ? "font-semibold" : "display text-title", className)} {...props} />;
+}
+
 /**
  * A public page: its title, one sentence on what it is for, then its content. Use it through `FlowPage` for a task with an
  * order, `ToolPage` for a page where people do one thing, and `Page` for the rest. Pages for owners use `AppShell`.
@@ -22,16 +30,16 @@ export function PageFrame(props: {
 }) {
   const { above, heading } = props;
   return (
-    <main id="main">
+    <PageMain>
       <PageContainer className={cn("pb-16 sm:pb-24", above ? "pt-4 sm:pt-8" : "pt-12 sm:pt-16")}>
         {above ? <div className="mb-8">{above}</div> : null}
-        <h1 ref={heading} tabIndex={heading ? -1 : undefined} className="display text-center text-title outline-none">
+        <PageTitle ref={heading} tabIndex={heading ? -1 : undefined} className="text-center outline-none">
           {props.title}
-        </h1>
+        </PageTitle>
         <p className="mx-auto mt-4 max-w-measure text-center text-lead text-balance text-muted">{props.lead}</p>
         {props.children}
       </PageContainer>
-    </main>
+    </PageMain>
   );
 }
 
@@ -45,10 +53,18 @@ export function Split({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /** A part of a page: what it is on the left, its content on the right. */
-export function Section(props: { id: string; title: string; description?: ReactNode; className?: string; children: ReactNode }) {
+export function Section(props: {
+  id: string;
+  title: string;
+  description?: ReactNode;
+  className?: string;
+  stacked?: boolean;
+  children: ReactNode;
+}) {
+  const Layout = props.stacked ? "div" : Split;
   return (
     <section aria-labelledby={props.id} className={cn("mt-16 sm:mt-24", props.className)}>
-      <Split>
+      <Layout>
         <div>
           <h2 id={props.id} className="text-heading">
             {props.title}
@@ -56,7 +72,7 @@ export function Section(props: { id: string; title: string; description?: ReactN
           {props.description ? <div className="mt-2 max-w-measure text-muted">{props.description}</div> : null}
         </div>
         <div className="min-w-0">{props.children}</div>
-      </Split>
+      </Layout>
     </section>
   );
 }

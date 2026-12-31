@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Page, Section } from "@/components/page-container";
+import { GuidePage, GuideSection as Section } from "@/components/guide-page";
 import { TEXT_LINK } from "@/components/ui/button";
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/site-nav";
 
 /** Change it together with the words below. */
-const UPDATED = "28 December 2026";
+const UPDATED = "31 December 2026";
 
 function Facts({ items }: { items: ReadonlyArray<readonly [string, ReactNode]> }) {
   return (
@@ -19,16 +20,40 @@ function Facts({ items }: { items: ReadonlyArray<readonly [string, ReactNode]> }
 }
 
 const Support = () => (
-  <a href="mailto:support@xvois.com" className={TEXT_LINK}>
-    support@xvois.com
+  <a href={SUPPORT_MAILTO} className={TEXT_LINK}>
+    {SUPPORT_EMAIL}
   </a>
 );
 
 /** Every sentence describes what the code does. When storage, a service or a period changes, this page changes with it. */
 export function PrivacyPage({ deals }: { deals: boolean }) {
   return (
-    <Page title="Privacy" lead="What XVOIS keeps about you, why, and for how long. XVOIS shows no ads and does not sell your data.">
-      <p className="mt-4 text-center text-note text-muted">Last changed on {UPDATED}</p>
+    <GuidePage
+      title="Privacy"
+      lead="What XVOIS keeps about you, why, and for how long. XVOIS shows no ads and does not sell your data."
+      contents={[
+        ...(deals ? [["deals", "Price requests"] as const] : []),
+        ["asking", "Search and chat"],
+        ["buying", "Purchases"],
+        ["account", "Accounts"],
+        ["everybody", "Visits"],
+        ["companies", "Service providers"],
+        ["rights", "Data requests"],
+      ]}
+      summaryTitle="At a glance"
+      summary={
+        <>
+          <p>
+            Search or ask questions without an account. The details below explain what your browser and the services involved in a feature
+            may receive.
+          </p>
+          <a className={TEXT_LINK} href="#rights">
+            See, correct or delete your data
+          </a>
+          <p className="text-note text-muted">Last changed on {UPDATED}</p>
+        </>
+      }
+    >
       {deals ? (
         <Section id="deals" title="When you ask a seller for a price" description="You can see a price before you say who you are.">
           <Facts
@@ -62,12 +87,12 @@ export function PrivacyPage({ deals }: { deals: boolean }) {
               "XVOIS answers from what the seller approved and does not store your question. The seller sees only how many questions came in. If a language model helps to find the answer, it gets your question.",
             ],
             [
-              "Search and Vois",
-              "Your words can go to DeepSeek, to understand them, and to Tavily, to find websites. XVOIS does not store the conversation. Your browser keeps it in the open tab.",
+              "Chat with Vois",
+              "Vois uses your messages to find sellers and compare their listed prices. When those services are enabled, DeepSeek can help match sellers, and Parallel or Tavily can search the public web. Your browser keeps the conversation in the open tab and the latest search and budget in the history entry for that page.",
             ],
             [
               "Your voice",
-              "Usually your browser turns speech into text, and may use a service of its maker, such as Google or Apple. Where it cannot, the sound goes through XVOIS to Google. XVOIS does not store the sound.",
+              "Vois uses your browser’s speech recognition, which may send audio to its speech service. Some seller agents also let you record a voice question. When you send that recording, XVOIS passes the audio to Google Cloud to get a spoken reply.",
             ],
             [
               "Your own model key",
@@ -77,7 +102,27 @@ export function PrivacyPage({ deals }: { deals: boolean }) {
           ]}
         />
       </Section>
-      <Section id="account" title="When you have an account" description="Accounts are for owners of websites.">
+      <Section id="buying" title="When you authorize a purchase" description="You pay the seller on its own site.">
+        <Facts
+          items={[
+            [
+              "What is kept",
+              "If you are signed in: a random account number, the seller, the offer, the price, the assistant that asked, the times, and the seller’s checkout and order numbers. If you continue as a guest, XVOIS keeps no purchase record linked to you.",
+            ],
+            ["Who gets it", "The seller gets the item and the number of the quote. XVOIS does not send it your name or email address."],
+            [
+              "For how long",
+              "The record is proof of what you authorized and has no fixed end date. When you delete your account, your account number is removed from it. The seller keeps its own record of your order.",
+            ],
+            ["Payment", "XVOIS never sees your card."],
+          ]}
+        />
+      </Section>
+      <Section
+        id="account"
+        title="When you have an account"
+        description="Owners need one for their websites. Buyers can use one to link their purchases."
+      >
         <Facts
           items={[
             [
@@ -86,7 +131,7 @@ export function PrivacyPage({ deals }: { deals: boolean }) {
             ],
             [
               "For how long",
-              "Until you delete the account on the Account page. That removes your email address, sign-ins, websites and their deals. The list of what was done stays under a random number. It can name your website, and has no email address.",
+              "Until you delete the account on the Account page. That removes your email address, sign-ins, websites and their deals, and unlinks your purchases. The list of what was done stays under a random number. It can name your website, and has no email address.",
             ],
             ["Emails", "Sign-in codes, and news about your agent and its deals. No marketing."],
           ]}
@@ -105,22 +150,35 @@ export function PrivacyPage({ deals }: { deals: boolean }) {
           ]}
         />
       </Section>
-      <Section id="companies" title="Companies that help" description="They get only what their part needs.">
+      <Section
+        id="companies"
+        title="Companies that help"
+        description="They get only what their part needs. Some of them work outside your country."
+      >
         <Facts
           items={[
             ["Google", "Servers and the database, in Singapore. Sign-in with Google, if you choose it. Voice, in the United States."],
-            ["DeepSeek", "Understands what you write or say to Vois. It is a company in China."],
-            ["Tavily", "Searches the web when no seller on XVOIS fits. It gets the search words."],
-            ["Email service", "Delivers sign-in codes and news to owners. It gets their address and the email."],
+            [
+              "DeepSeek",
+              "Can help match your request with sellers and find answers in public website content. It is a company in China and says it stores data there.",
+            ],
+            [
+              "Parallel and Tavily",
+              "Can receive your search words to find public websites when web search is enabled. Both are companies in the United States.",
+            ],
+            [
+              "Email service",
+              "Delivers sign-in codes and news to owners. It gets their address and the email, and sends it through Amazon servers in Australia.",
+            ],
           ]}
         />
       </Section>
       <Section id="rights" title="See, correct or delete your data">
         <p className="max-w-measure text-muted">
-          Write to <Support />, also to delete a deal before its 90 days are over. Say which data you mean, and write from the address it
-          belongs to if you can, so that nobody else gets it.
+          Write to <Support /> and say which data you mean. If you can, write from the address associated with the data.
+          {deals ? " You can also ask us to delete a deal before the end of its 90-day retention period." : ""}
         </p>
       </Section>
-    </Page>
+    </GuidePage>
   );
 }

@@ -20,14 +20,14 @@ export const WEBSITE_ROUND_MS = WEBSITE_BEATS.reduce((sum, { ms }) => sum + ms, 
 export const WEBSITE_STEP_OF: Record<WebsitePhase, number> = { address: 1, read: 2, find: 3, approve: 4, live: 5, ask: 5, answer: 5 };
 
 export const WEBSITE = {
-  address: "software.example",
+  address: "Your website",
   prices: [
-    { name: "Starter plan", price: "$5" },
-    { name: "Team plan", price: "$10" },
-    { name: "Business plan", price: "$18" },
+    { name: "Starter plan", unit: "/ month" },
+    { name: "Team plan", unit: "/ user" },
+    { name: "Business plan", unit: "/ year" },
   ],
   question: "What does the Team plan cost?",
-  answer: "$10 per user a month",
+  answer: "See listed price per user",
 } as const;
 
 const at = (phase: WebsitePhase) => spanOf(WEBSITE_BEATS, phase);

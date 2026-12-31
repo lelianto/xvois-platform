@@ -2,6 +2,7 @@ import type { Quote } from "@xvois/trust";
 import { canonicalStringify } from "@xvois/trust/canonical";
 import { isRecord } from "./agent/network";
 import { minorUnitDigits } from "./agent/offers";
+import { delegatedJwksPath, findQuotePublicKey, legacySellerJwks, legacySellerKeyUrl, sellerJwksUrl } from "./quote-jwks";
 
 /** The visitor checks the signature against the key source the seller uses. */
 export type QuoteCheck = { status: "verified" } | { status: "expired" | "invalid" | "unsupported"; reason: string };
@@ -34,15 +35,7 @@ function fromBase64Url(text: unknown): Uint8Array<ArrayBuffer> | undefined {
   }
 }
 
-/** The public key with this id, when the key file is about this domain and the key may sign quotes. */
-export function findSellerKey(file: unknown, domain: string, keyId: string): string | undefined {
-  const keys = isRecord(file) && file.domain === domain && Array.isArray(file.keys) ? file.keys : [];
-  const key = keys.find((item): item is Record<string, unknown> => isRecord(item) && item.keyId === keyId);
-  const usable = key?.status === "active" && key.alg === "ed25519" && Array.isArray(key.use) && key.use.includes("quote");
-  return usable && typeof key.publicKey === "string" ? key.publicKey : undefined;
-}
-
-export type QuoteKeyMode = "seller" | "xvois";
+export type QuoteKeyMode = "seller" | "seller-legacy" | "xvois";
 
 /** The page sets the key source from the seller’s policy. Each mode has a single trusted origin. */
 export async function readSellerKey(
@@ -52,7 +45,8 @@ export async function readSellerKey(
 ): Promise<string> {
   const fetchImpl = options.fetchImpl ?? fetch;
   const hosted = options.mode === "xvois";
-  const url = hosted ? `/agents/${encodeURIComponent(domain)}/keys.json` : `https://${domain}/.well-known/xvois-keys.json`;
+  const legacy = options.mode === "seller-legacy";
+  const url = hosted ? delegatedJwksPath(domain) : legacy ? legacySellerKeyUrl(domain) : sellerJwksUrl(domain);
   let file: unknown;
   try {
     const response = await fetchImpl(url, {
@@ -67,7 +61,7 @@ export async function readSellerKey(
   } catch {
     throw new SellerKeyError("SELLER_KEY_UNAVAILABLE", `The public key could not be read from ${hosted ? "XVOIS" : domain}.`);
   }
-  const publicKey = !hosted || (isRecord(file) && file.verification === "xvois") ? findSellerKey(file, domain, keyId) : undefined;
+  const publicKey = findQuotePublicKey(legacy ? legacySellerJwks(file, domain) : file, keyId);
   if (publicKey === undefined) {
     throw new SellerKeyError(
       "SELLER_KEY_REFUSED",

@@ -207,10 +207,10 @@ describe("a live agent for every approved website", () => {
     const { data } = (await agentOf(HOTEL).send({ data: { action: "list_offers" } })) as { data: { offers: Array<{ id: string }> } };
     const offerId = data.offers[0]?.id ?? "";
     const result = (await agentOf(HOTEL).send({ data: { action: "request_quote", offerId } })) as { data: { quote: unknown } };
-    const keys = (await (await http.agents.keys(new Request(SITE), HOTEL)).json()) as { keys: Array<{ publicKey: string }> };
+    const keys = (await (await http.agents.keys(new Request(SITE), HOTEL)).json()) as { keys: Array<{ x: string }> };
     const check = (publicKey: string) =>
       verifyQuote(result.data.quote, { now: new Date(now), publicKey, expected: { domain: HOTEL } }).valid;
-    expect(check(keys.keys[0]?.publicKey ?? "")).toBe(true);
+    expect(check(keys.keys[0]?.x ?? "")).toBe(true);
     expect(check(publicKeyOf(deriveSellerKey(MASTER_KEY, STUDIO).privateKey))).toBe(false);
   });
 

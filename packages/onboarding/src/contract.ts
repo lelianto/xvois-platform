@@ -189,6 +189,10 @@ export interface ResultCounts {
 export interface SiteResults extends Record<ResultSource, ResultCounts> {
   days: number;
   since: string;
+  checkout?: {
+    status: "connected" | "sandbox" | "setup_required";
+    verifiedOrders: number;
+  };
 }
 
 export interface ApprovalInput {

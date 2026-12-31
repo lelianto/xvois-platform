@@ -147,6 +147,25 @@ describe("the MCP server for buyers", () => {
     expect(check).toMatchObject({ valid: true });
   });
 
+  it("filters by currency and billing unit without requiring a spending limit", async () => {
+    const fields = { currency: "USD", billingUnit: "once" };
+    const listings = await Promise.all(["acmemail.example", OTHER_SELLER].map((seller) => call("search_offers", { seller, ...fields })));
+    expect(listings[0]?.structuredContent).toMatchObject({ matched: 0, offers: [] });
+    expect(listings[1]?.structuredContent).toMatchObject({
+      matched: 3,
+      offers: expect.arrayContaining([expect.objectContaining({ id: "offer_start" })]),
+    });
+    expect(listings[1]?.structuredContent?.offers).not.toEqual([]);
+    for (const offer of (listings[1]?.structuredContent?.offers ?? []) as unknown[]) {
+      expect(offer).toMatchObject({ price: { billingUnit: "once", amount: { currency: "USD" } } });
+    }
+    expect((await call("search_offers", { seller: OTHER_SELLER, ...fields, billingUnit: "per_month" })).structuredContent).toMatchObject({
+      matched: 0,
+      offers: [],
+    });
+    expect((await call("search_offers", { seller: OTHER_SELLER, ...fields, currency: "usd" })).isError).toBe(true);
+  });
+
   it("tells the model what was wrong, and logs nothing for it", async () => {
     for (const [name, args] of [
       ["find_sellers", { query: 1 }],

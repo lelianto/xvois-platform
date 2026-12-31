@@ -33,7 +33,7 @@ it("shows the state of each agent and what needs attention", async () => {
   expect(first.textContent).toContain("2 prices changed on your website.");
   expect(screen.getByRole("link", { name: /b\.example/ }).textContent).toContain("Domain not proven");
   expect(screen.getByRole("link", { name: "Add a website" }).getAttribute("href")).toBe("/sites/new");
-  expect(screen.getByRole("link", { name: "Your agents" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: "Your Seller Agents" }).getAttribute("aria-current")).toBe("page");
   // The page is about all agents, so it has no menu of one agent.
   expect(screen.queryByRole("navigation", { name: "This agent" })).toBeNull();
 });
@@ -51,11 +51,11 @@ it("can try again after an error, and sends a signed-out person to sign in", asy
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/signin?next=%2Fsites"));
 });
 
-it("shows the way to a new agent on the first screen of the home page", () => {
+it("links to seller onboarding and makes search the buyer entry point on the home page", () => {
   fakeApi({ "GET /agent-manifest.json": refusal(404, "NOT_FOUND") });
   render(<Home deals={false} />);
-  expect(screen.getByRole("link", { name: "Make an agent from your website" }).getAttribute("href")).toBe("/sites/new");
-  expect(screen.getByRole("link", { name: "Get a signed quote" }).getAttribute("href")).toBe("/quote-desk");
+  expect(screen.getByRole("link", { name: "Create a Seller Agent" }).getAttribute("href")).toBe("/sites/new");
+  expect(screen.getByRole("link", { name: "Find sellers with Vois" }).getAttribute("href")).toBe("/vois");
 });
 
 it("shows the picture of each website, and a placeholder where there is none", async () => {
@@ -63,16 +63,18 @@ it("shows the picture of each website, and a placeholder where there is none", a
   const { container } = render(<SiteList />);
   await screen.findByRole("link", { name: /a\.example/ });
   const [first, second] = [...container.querySelectorAll("main img")] as [HTMLImageElement, HTMLImageElement];
-  expect(first.getAttribute("src")).toBe("/api/sites/a.example/picture");
+  expect(first.src).toBe(new URL("/api/sites/a.example/picture", window.location.origin).href);
+  expect(first.getAttribute("loading")).toBe("lazy");
   const show = (image: HTMLImageElement, naturalWidth: number, naturalHeight: number) => {
     Object.defineProperties(image, { naturalWidth: { value: naturalWidth }, naturalHeight: { value: naturalHeight } });
     fireEvent.load(image);
   };
   show(first, 1200, 630);
+  await waitFor(() => expect(first.className).toContain("opacity-100"));
   expect(first.className).toContain("object-cover");
   // A square logo would lose its edges, so it is shown whole.
   show(second, 512, 512);
-  expect(second.className).toContain("object-contain");
+  await waitFor(() => expect(second.className).toContain("object-contain"));
   fireEvent.error(second);
   expect(container.querySelectorAll("main img")).toHaveLength(1);
   // The placeholder is only for the eye. The name is there in words.

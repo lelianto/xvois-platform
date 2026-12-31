@@ -4,6 +4,9 @@ Date: 2026-12-27
 Status: Accepted by the owner
 Changes the order of work in ADR-007. The rest of ADR-007 stays in force.
 
+[ADR-010](ADR-010-agent-commerce-infrastructure.md) replaces this record's product positioning and order of work. The Deal
+Agent remains a seller capability with owner-defined pricing and escalation.
+
 ## Context
 
 Making a website readable for AI agents is useful, but standards and large platforms can make it a free feature. Software buyers already

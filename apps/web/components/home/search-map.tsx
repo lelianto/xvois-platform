@@ -4,10 +4,9 @@ import { BedDouble, Check, Footprints, type LucideIcon, Mail } from "lucide-reac
 import { type MotionValue, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 import { useShare } from "@/components/home/scene";
-import { ExampleText } from "@/components/home/section";
 import { XvoisMark } from "@/components/xvois-mark";
 import { spanOf } from "@/lib/scene-beats";
-import { overBudget, type SearchBeat, type SearchExample, type SearchPhase, shopAt, winnerOf } from "@/lib/search-scene";
+import { overBudget, type SearchBeat, type SearchExample, type SearchPhase, shareOfBudget, shopAt, winnerOf } from "@/lib/search-scene";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<SearchExample["id"], LucideIcon> = { shoes: Footprints, hotel: BedDouble, email: Mail };
@@ -181,7 +180,7 @@ function Shop({ view, index }: { view: SearchView; index: number }) {
             state === "over" ? "text-copper line-through" : out ? "text-muted line-through" : "text-teal-ink",
           )}
         >
-          <ExampleText>{`$${shop.price}`}</ExampleText>
+          {shareOfBudget(example, shop)}
         </span>
       </m.span>
     </div>

@@ -13,7 +13,7 @@ export interface CompactSigner {
 }
 
 export interface CompactKeySigner extends CompactSigner {
-  /** Raw 32-byte public key, base64url: the format used in `xvois-keys.json`. */
+  /** Raw 32-byte public key as base64url, also used in the public JWK's x field. */
   publicKey: string;
   signSync(payload: object): string;
 }

@@ -265,6 +265,16 @@ describe("the routes of the operator", () => {
     expect(await decide({ action: "stop", reason: "x" }, "no domain")).toMatchObject({ status: 400 });
   });
 
+  it("reconciles live checkout only through the authenticated daily job", async () => {
+    const w = make({ XVOIS_JOB_TOKEN: SECRET });
+    const checkout = vi.fn(async () => ({ checked: 1, verified: 1, closed: 0, retry: 0 }));
+    const http = createOperationHttp({ env: { XVOIS_JOB_TOKEN: SECRET }, tools: () => w.sites, checkout });
+    expect((await http.daily(request("Bearer wrong"))).status).toBe(404);
+    expect(checkout).not.toHaveBeenCalled();
+    expect(await read(await http.daily(request(`Bearer ${SECRET}`)))).toMatchObject({ checkout: { verified: 1 } });
+    expect(checkout).toHaveBeenCalledOnce();
+  });
+
   it("logs a Cloud Run heartbeat only after an authenticated scheduler batch completes", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
     try {

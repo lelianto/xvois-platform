@@ -8,7 +8,7 @@ import { ToolPage } from "@/components/tool-page";
 import { QuoteSlip } from "@/components/quote-slip";
 import { BuyButton } from "@/components/sites/buy-button";
 import { Badge, type Tone } from "@/components/ui/badge";
-import { Button, buttonVariants, LINE_LINK } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { SelectRow } from "@/components/ui/select-row";
@@ -25,7 +25,7 @@ import {
   SellerKeyError,
 } from "@/lib/quote-check";
 import { type DeskOffer, limitExample, parseLimit } from "@/lib/quote-desk";
-import { agentPath, demoPaymentPath, quotePath } from "@/lib/quote-path";
+import { agentPath, quotePath } from "@/lib/quote-path";
 
 type Check = QuoteCheck | { status: "checking" } | { status: "unchecked"; reason: string };
 
@@ -67,7 +67,6 @@ export function QuoteDesk(props: {
   const { seller, offers, canQuote, keyMode = "seller", website } = props;
   const [offerId, setOfferId] = useState(() => offers.find(({ id }) => id === props.initialOfferId)?.id ?? offers[0]?.id ?? "");
   const [quote, setQuote] = useState<Quote | null>(null);
-  const [original, setOriginal] = useState<Quote | null>(null);
   const [sellerKey, setSellerKey] = useState<string | null>(null);
   const [check, setCheck] = useState<Check>({ status: "checking" });
   const [now, setNow] = useState(0);
@@ -108,7 +107,6 @@ export function QuoteDesk(props: {
     turn.current += 1;
     setOfferId(id);
     setQuote(null);
-    setOriginal(null);
     setSellerKey(null);
     setError(null);
     setAgreed(null);
@@ -138,7 +136,6 @@ export function QuoteDesk(props: {
       setCheck({ status: "checking" });
       setNow(Date.now());
       setQuote(next);
-      setOriginal(next);
       setBusy(null);
       panel.current?.scrollIntoView({ block: "nearest" });
       const key = await readSellerKey(seller.domain, next.signature.keyId, { mode: keyMode });
@@ -180,20 +177,9 @@ export function QuoteDesk(props: {
     }
   }
 
-  function changePrice() {
-    if (!quote) return;
-    const next = structuredClone(quote);
-    next.totals.total.amount += 1;
-    setAgreed(null);
-    setError(null);
-    setCheck({ status: "checking" });
-    setQuote(next);
-  }
-
   const status = STATUS[check.status];
   const invalidQuote = quote !== null && check.status === "invalid";
   const sellerLink = quote?.checkoutUrl ? (check.status === "verified" && !expired ? quote.checkoutUrl : undefined) : offer?.buyUrl;
-  const changed = quote !== original;
 
   return (
     <ToolPage
@@ -408,42 +394,10 @@ export function QuoteDesk(props: {
                 <a href={website} className={buttonVariants({ variant: "secondary" })}>
                   Visit {seller.name}
                 </a>
-                <p className="mt-2 text-note text-muted">Check the final price and availability with the seller.</p>
+                <p className="mt-2 text-note text-muted">
+                  No checkout link is available for this offer. Check the final price with the seller.
+                </p>
               </div>
-            ) : null}
-
-            {offer.price !== null && !invalidQuote ? (
-              <p className="mt-2 text-note">
-                <a className={LINE_LINK} href={demoPaymentPath(seller.domain, offer.id)}>
-                  Try demo checkout
-                </a>
-                <span className="text-muted"> · No charge</span>
-              </p>
-            ) : null}
-
-            {quote && sellerKey ? (
-              <details className="mt-8">
-                <summary className="min-h-11 cursor-pointer py-2 font-medium">Try to break it</summary>
-                <p className="mt-1 max-w-measure text-muted">
-                  Change the total after it was signed. The check fails, because the signature covers every field.
-                </p>
-                <Button
-                  data-testid="tamper"
-                  variant="secondary"
-                  className="mt-4"
-                  onClick={() => {
-                    if (changed) {
-                      setCheck({ status: "checking" });
-                      setQuote(original);
-                    } else changePrice();
-                  }}
-                >
-                  {changed ? "Restore the signed quote" : `Add ${formatMoney({ amount: 1, currency })} to the total`}
-                </Button>
-                <p className="mt-6 text-note break-all text-muted">
-                  Quote {quote.quoteId}, key {quote.signature.keyId}
-                </p>
-              </details>
             ) : null}
           </section>
         ) : null}

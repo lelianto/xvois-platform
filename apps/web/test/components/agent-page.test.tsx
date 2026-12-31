@@ -26,6 +26,7 @@ const seller = (change: object = {}) => ({
       {
         id: "sea",
         title: "Sea room",
+        requestSchema: { type: "object", properties: {} },
         price: { priceType: "fixed", amount: { amount: 8000, currency: "USD" }, billingUnit: "per_night", tax: { treatment: "included" }, fees: [] },
         source: { url: `https://${DOMAIN}/rooms` },
       },

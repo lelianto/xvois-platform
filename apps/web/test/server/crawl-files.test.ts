@@ -8,6 +8,8 @@ describe("the files for search engines and assistants", () => {
   it("lists the page of every live agent, whoever the seller is", async () => {
     const pages = (await siteMap(at, live("shop.example", "www.hotel.example", "xn--tok-una.example"))).map(({ url }) => url);
     expect(pages).toContain(`${at}/`);
+    expect(pages).toContain(`${at}/developers/seller-setup`);
+    expect(pages).toContain(`${at}/developers/buyer-setup`);
     for (const domain of ["shop.example", "www.hotel.example", "xn--tok-una.example"]) expect(pages).toContain(`${at}/agents/${domain}`);
     expect(new Set(pages).size).toBe(pages.length);
   });

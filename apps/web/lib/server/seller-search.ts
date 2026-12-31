@@ -63,7 +63,7 @@ export function agentOf(seller: Seller, budget?: SearchBudget): FoundAgent {
   const otherCurrencies = budget
     ? [...new Set(comparable.flatMap(({ price: { amount } }) => (amount && amount.currency !== budget.currency ? [amount.currency] : [])))]
     : [];
-  const quote = budget !== undefined && canQuote(seller);
+  const quote = canQuote(seller);
   return {
     domain: seller.domain,
     name: seller.name,
@@ -73,7 +73,7 @@ export function agentOf(seller: Seller, budget?: SearchBudget): FoundAgent {
       title: offer.title,
       price: describeOffer(offer).slice(offer.title.length + 2),
       // Nothing is signed for a free plan.
-      ...(quote && offer.price.amount?.amount ? { quoteOfferId: offer.id } : {}),
+      ...(quote && isDirectlyPriced(offer) && offer.price.amount?.amount ? { quoteOfferId: offer.id } : {}),
     })),
   };
 }
@@ -154,20 +154,22 @@ export function createSellerSearch(options: {
     }
 
     const live = await sellers.live();
-    const [agents, found] = await Promise.all([agentsFor(text, live), searchWeb(text, client)]);
+    const listed = (await agentsFor(text, live)).map((seller) => agentOf(seller, budget));
+    const fitsBudget = (agent: FoundAgent) => !budget || agent.offers.length > 0;
+    const found = listed.some(fitsBudget) ? { web: "skipped" as const, pages: [] } : await searchWeb(text, client);
     const joined = new Map(live.map((seller) => [seller.domain.replace(/^www\./, ""), seller]));
     // The web can know that a seller fits when its own words do not say so.
     for (const { host, article } of found.pages) {
       const seller = joined.get(host);
-      if (seller && !article && !agents.includes(seller)) agents.push(seller);
+      if (seller && !article && !listed.some(({ domain }) => domain === seller.domain)) listed.push(agentOf(seller, budget));
     }
-    const others = found.pages.filter(({ host }) => !joined.has(host));
+    const agents = listed.filter(fitsBudget).slice(0, MAX_AGENTS);
+    const others = agents.length ? [] : found.pages.filter(({ host }) => !joined.has(host));
     const plain = ({ host, url, title }: OtherWebsite): OtherWebsite => ({ host, url, title });
-    const listed = agents.map((seller) => agentOf(seller, budget));
     const otherCurrencies = [...new Set(listed.flatMap((seller) => seller.otherCurrencies ?? []))];
     return {
       kind: "need",
-      agents: listed.filter((agent) => !budget || agent.offers.length > 0).slice(0, MAX_AGENTS),
+      agents,
       ...(otherCurrencies.length ? { otherCurrencies } : {}),
       websites: others
         .filter(({ article }) => !article)

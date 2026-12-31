@@ -4,24 +4,13 @@ import type { Beat } from "./scene-beats";
 
 export interface Exchange {
   question: string;
-  /** The whole price in dollars. */
-  price: number;
 }
 
 /** Two questions in each round. They are short, because on a phone the bubble has to fit between two agents. */
 export const EXCHANGES: ReadonlyArray<readonly [Exchange, Exchange]> = [
-  [
-    { question: "3 nights for two?", price: 360 },
-    { question: "50 users, a month?", price: 500 },
-  ],
-  [
-    { question: "50,000 emails?", price: 24 },
-    { question: "2 seats, Saturday?", price: 90 },
-  ],
-  [
-    { question: "A logo, 2 drafts?", price: 240 },
-    { question: "10 kg of coffee?", price: 180 },
-  ],
+  [{ question: "Hotel stay?" }, { question: "Team plan?" }],
+  [{ question: "Email sending?" }, { question: "Two seats?" }],
+  [{ question: "Logo design?" }, { question: "Coffee delivery?" }],
 ];
 
 export type NetworkPhase = "ask" | "in" | "work" | "out" | "hold";

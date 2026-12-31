@@ -27,7 +27,6 @@ interface Turn {
   keyRefused?: boolean;
 }
 
-const DEMO_QUESTION = "What would 50 users cost at the example seller?";
 const COLUMN = "mx-auto w-full max-w-bar px-4 sm:px-6";
 
 function TurnView({ turn, busy }: { turn: Turn; busy: boolean }) {
@@ -277,11 +276,13 @@ export function ChatScreen(props: {
           >
             {turns.length === 0 ? (
               <div className="mb-4 flex flex-wrap gap-2">
-                {[props.partner ? `What does ${props.partner} charge?` : "What does XVOIS do?", DEMO_QUESTION].map((question) => (
-                  <Button key={question} variant="secondary" size="sm" onClick={() => void ask(question)}>
-                    {question}
-                  </Button>
-                ))}
+                {[props.partner ? `What does ${props.partner} charge?` : "What does XVOIS do?", "Which sellers have published offers?"].map(
+                  (question) => (
+                    <Button key={question} variant="secondary" size="sm" onClick={() => void ask(question)}>
+                      {question}
+                    </Button>
+                  ),
+                )}
               </div>
             ) : null}
             {last?.keyRefused && !busy ? (

@@ -134,6 +134,7 @@ function DeleteAccount(props: { email: string; run: ReturnType<typeof useStepUp>
             includes us.
           </p>
           <p>Your sites are removed and their agents go offline at once. All your devices are signed out, and your agents lose access.</p>
+          <p>Records of purchases you authorized stay as proof of the order, without a link to your account.</p>
         </>
       ),
       action: "Delete my account",

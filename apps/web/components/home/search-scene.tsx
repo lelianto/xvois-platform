@@ -6,11 +6,8 @@ import * as m from "motion/react-m";
 import { type FocusEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { SceneFrame, Timer, useScene, useShare, Working } from "@/components/home/scene";
 import { SearchMap, SearchRow, type SearchView, shopState } from "@/components/home/search-map";
-import { ExampleText } from "@/components/home/section";
 import { Stage } from "@/components/page-container";
-import { SignatureStrip } from "@/components/signature-strip";
 import { CodeBlock } from "@/components/ui/code-block";
-import { EXAMPLE_SIGNATURE } from "@/lib/example-signature";
 import { spanOf } from "@/lib/scene-beats";
 import {
   SEARCH_EXAMPLES,
@@ -19,6 +16,7 @@ import {
   type SearchPhase,
   type SearchStep,
   searchBeats,
+  shareOfBudget,
   shopAt,
   winnerOf,
 } from "@/lib/search-scene";
@@ -29,6 +27,7 @@ const PHASES: readonly SearchPhase[] = ["type", ...SEARCH_STEPS, "done"];
 const EASE = [0.22, 1, 0.36, 1] as const;
 /** The limit stands at the same place in every search, so the eye finds it again. */
 const LIMIT_SHARE = 0.72;
+const SIGNATURE_MARKS = [9, 16, 8, 25, 13, 6, 20, 17, 11, 24, 10, 19, 5, 15, 23, 12];
 
 const NOW: Record<SearchPhase, string> = {
   type: "A buyer asks",
@@ -55,17 +54,19 @@ function titleOf(step: SearchStep, example: SearchExample): string {
 /** What happens in a step, in the messages that agents really send where there is one. */
 function detailOf(step: SearchStep, example: SearchExample): { text: string; sent?: object } {
   const winner = shopAt(example, winnerOf(example)).name;
-  const { id, quantity } = example.offer;
   return {
-    read: { text: "The sentence becomes a search and a limit.", sent: { query: example.query, budget: example.limit } },
+    read: { text: "Vois reads what the buyer needs and uses the budget they set." },
     find: { text: `Only ${example.sellers} that publish an agent can answer. The others are passed by.` },
     ask: { text: "Each agent gets the same message.", sent: { action: "search_offers", query: example.query } },
     compare: {
-      text: "A price above the budget is out. Then each agent says if it can sell now.",
-      sent: { action: "check_availability", offerId: id },
+      text: "Compare listed prices in the same currency and check availability where the seller provides it.",
+      sent: { action: "check_availability", offerId: "<offer-id>" },
     },
-    quote: { text: `Sent to ${winner}.`, sent: { action: "request_quote", offerId: id, request: { quantity } } },
-    check: { text: `The signature fits the public key of ${winner}. With one number changed, it would not.` },
+    quote: {
+      text: `Request a quote from the selected seller, here shown as ${winner}.`,
+      sent: { action: "request_quote", offerId: "<offer-id>" },
+    },
+    check: { text: "When a seller returns a signed quote, Vois checks its signature against the seller’s public key." },
   }[step];
 }
 
@@ -172,13 +173,13 @@ function ShopLine({ view, index, flight }: { view: SearchView; index: number; fl
               flies && "opacity-0",
             )}
           >
-            <ExampleText>{`$${shop.price}`}</ExampleText>
+            {shareOfBudget(example, shop)}
           </span>
         )}
         {/* The same price once more, on top. When the search ends, this one flies to the result. */}
         {flies ? (
           <m.span layoutId={flight} aria-hidden="true" className="absolute top-0 right-0 font-medium">
-            <ExampleText>{`$${shop.price}`}</ExampleText>
+            {shareOfBudget(example, shop)}
           </m.span>
         ) : null}
       </span>
@@ -223,23 +224,34 @@ function Result({ view, flight }: { view: SearchView; flight: string }) {
           >
             <div className="flex items-start justify-between gap-2">
               <m.p layoutId={flight} transition={{ duration: 0.7, ease: EASE }} className="display w-fit text-title">
-                <ExampleText>{`$${winner.price}`}</ExampleText>
+                {shareOfBudget(example, winner)}
               </m.p>
-              <div className="flex shrink-0 flex-col items-end gap-1">
+              <div className="flex min-w-0 flex-col items-end gap-1 text-right">
                 <span className="flex items-center gap-1 font-medium text-teal-ink">
-                  <BadgeCheck aria-hidden="true" className="size-4" />
-                  Verified
+                  <BadgeCheck aria-hidden="true" className="size-4 shrink-0" />
+                  Quote check
                 </span>
-                <span className="text-note text-muted">Valid for 15 minutes</span>
+                <span className="text-note text-muted">Budget comparison</span>
               </div>
             </div>
             {/* A line of its own, so a long name never runs into the signature. */}
             <p className="truncate">
-              <span className="max-sm:hidden">{example.offer.title} from </span>
+              <span className="max-sm:hidden">{example.offer} from </span>
               <span className="sm:hidden">From </span>
               {winner.name}
             </p>
-            <SignatureStrip signature={EXAMPLE_SIGNATURE} tone="success" />
+            <span aria-hidden="true" className="flex h-8 items-center justify-between gap-0.5 text-teal">
+              {[0, 1, 2, 3].flatMap((row) =>
+                SIGNATURE_MARKS.map((_, column) => (
+                  <span
+                    // biome-ignore lint/suspicious/noArrayIndexKey: fixed positions in a decorative pattern
+                    key={`${row}-${column}`}
+                    style={{ height: SIGNATURE_MARKS[(column * (row + 1) + row) % SIGNATURE_MARKS.length] }}
+                    className="w-0.5 rounded-full bg-current"
+                  />
+                )),
+              )}
+            </span>
           </m.div>
         ) : (
           <m.div
@@ -277,7 +289,7 @@ function Request({ view }: { view: SearchView }) {
     <p className="flex h-12 items-center gap-3 rounded-control bg-canvas px-4 font-medium">
       <Search aria-hidden="true" className="size-4 shrink-0 text-muted" />
       <span className="min-w-0 truncate">
-        {view.reached("read") ? <ExampleText>{request}</ExampleText> : <m.span>{typed}</m.span>}
+        {view.reached("read") ? request : <m.span>{typed}</m.span>}
         {view.reached("read") ? null : <span aria-hidden="true" className="ml-0.5 inline-block h-4 w-0.5 translate-y-0.5 bg-ink" />}
       </span>
     </p>
@@ -305,9 +317,7 @@ function Log({
         <Step {...step("read")}>
           <p className="flex gap-2">
             <span className={chip}>{example.query}</span>
-            <span className={chip}>
-              <ExampleText>{`$${example.limit} at most`}</ExampleText>
-            </span>
+            <span className={chip}>Budget limit</span>
           </p>
         </Step>
         <Step {...step("find")} note={reached("ask") ? <span className="text-ink">3 found</span> : null} />
@@ -422,11 +432,12 @@ export function SearchScene() {
     <SceneFrame
       scene={scene}
       className="mt-12"
-      summary="An example search. A buyer names a product and a budget. Three sellers with an agent are asked at once. Prices above the budget are out. The best one that is left sends a signed quote, and the signature is checked."
+      visual="budget-search"
+      summary="An illustration of budget search. The map shows seller replies and the bars show each offer as a share of the budget. The result shows where Vois checks a signed quote."
     >
       <Stage>
         <fieldset className="flex gap-1">
-          <legend className="sr-only">Example searches</legend>
+          <legend className="sr-only">Budget search scenarios</legend>
           {SEARCH_EXAMPLES.map(({ id, label }, run) => (
             <button
               key={id}
@@ -446,7 +457,7 @@ export function SearchScene() {
           ))}
         </fieldset>
         <div className="mt-4 grid items-center gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <div className="min-w-0 rounded-panel bg-surface p-4 shadow-panel sm:p-6">
+          <div data-home-card className="min-w-0 rounded-panel bg-surface p-4 shadow-panel sm:p-6">
             {/* biome-ignore lint/a11y/noStaticElementInteractions: it only notices that the keyboard is inside. */}
             <div onFocus={onFocus} onBlur={onBlur}>
               <Flow moves={scene.moves} view={view} round={scene.round} before={(scene.run + RUNS.length - 1) % RUNS.length}>

@@ -79,9 +79,9 @@ describe("seller agents on the built site", () => {
       });
       const { quote } = await send({ action: "request_quote", offerId: "offer_start" });
       const { keys } = (await (await agentFetch(`${baseUrl}/agents/${domain}/keys.json`)).json()) as {
-        keys: Array<{ publicKey: string }>;
+        keys: Array<{ x: string }>;
       };
-      expect(verifyQuote(quote, { publicKey: keys[0]?.publicKey, expected: { domain } }).valid).toBe(true);
+      expect(verifyQuote(quote, { publicKey: keys[0]?.x, expected: { domain } }).valid).toBe(true);
     } finally {
       await new Promise<void>((closed, fail) => merchant.close((error) => (error ? fail(error) : closed())));
     }
@@ -90,8 +90,8 @@ describe("seller agents on the built site", () => {
   it("publishes the key that signs its quotes, and nothing for an unknown domain", async () => {
     const response = await agentFetch(`${baseUrl}/agents/acmemail.example/keys.json`);
     expect(response.ok).toBe(true);
-    const keys = (await response.json()) as { keys: Array<{ publicKey: string }> };
-    expect(keys.keys[0]?.publicKey).toBe(inject("sellerKey"));
+    const keys = (await response.json()) as { keys: Array<{ x: string }> };
+    expect(keys.keys[0]?.x).toBe(inject("sellerKey"));
     expect((await agentFetch(`${baseUrl}/agents/example.com/agent-card.json`)).status).toBe(404);
   });
 
@@ -113,7 +113,7 @@ describe("seller agents on the built site", () => {
             const { params } = JSON.parse(init.body);
             seen.push(params.message.parts[0].data);
             response = await agentFetch(`${endpoint}/a2a`, { method: "POST", headers: init.headers, body: init.body });
-          } else if (url === `${origin}/.well-known/xvois-keys.json`) {
+          } else if (url === `${origin}/.well-known/jwks.json`) {
             response = await agentFetch(`${endpoint}/keys.json`);
           } else throw new Error("Unexpected seller request");
           return { url, status: response.status, headers: response.headers, text: () => response.text() };

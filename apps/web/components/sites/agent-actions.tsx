@@ -7,18 +7,18 @@ import { messageOf } from "@/components/sites/parts";
 import { Button, LINE_LINK } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { demoPaymentPath } from "@/lib/quote-path";
+import { quotePath } from "@/lib/quote-path";
 import { askAgent, reportAgent } from "@/lib/sites-client";
 
 export function AskAgent({
   domain,
   examples,
-  demoOffers,
+  quoteOffers,
   voiceEnabled,
 }: {
   domain: string;
   examples: readonly string[];
-  demoOffers: readonly string[];
+  quoteOffers: readonly string[];
   voiceEnabled?: boolean;
 }) {
   const focus = useRef<{ domain: string; offerId?: string }>({ domain });
@@ -55,18 +55,15 @@ export function AskAgent({
       actions={(answer) => {
         const [offer] = answer.offerIds ?? [];
         if (!answer.answered || answer.offerIds?.length !== 1 || !offer) return null;
-        const demo = demoOffers.includes(offer);
-        if (!answer.buyUrl && !demo) return null;
+        const quote = quoteOffers.includes(offer);
+        if (!quote && !answer.buyUrl) return null;
         return (
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <BuyButton domain={domain} to={answer.buyUrl} />
-            {demo ? (
-              <p className="text-note">
-                <a className={LINE_LINK} href={demoPaymentPath(domain, offer)}>
-                  Try demo checkout
-                </a>
-                <span className="text-muted"> · No charge</span>
-              </p>
+            <BuyButton domain={domain} to={answer.buyUrl} offer={offer} />
+            {quote ? (
+              <a className={LINE_LINK} href={quotePath(domain, offer)}>
+                Get a signed quote
+              </a>
             ) : null}
           </div>
         );

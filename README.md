@@ -4,7 +4,9 @@
 
 # XVOIS
 
-**Turn a website into a seller that AI agents can make a deal with.**
+**The Commerce Infrastructure for AI Agents.**
+
+**Today, turn your website into a Seller Agent that AI agents can discover and ask for a quote.**
 
 [Website](https://xvois.com) · [Get a signed quote](https://xvois.com/quote-desk) · [Run it](#run-it) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
@@ -16,7 +18,8 @@ commitment inside the owner's rules, and signs every offer so that anyone can ch
 
 Built for the [Open Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) challenge.
 
-> Try a deal from both sides at [xvois.com/demo/deal](https://xvois.com/demo/deal), without an account or a key.
+Seller onboarding is the first step toward an open commerce network where agents can discover businesses, exchange offers,
+and complete authorized transactions. See the [product direction, rollout, and success metrics](docs/decisions/ADR-010-agent-commerce-infrastructure.md).
 
 ## How a deal works
 
@@ -51,7 +54,7 @@ npm install
 npm run web
 ```
 
-Open http://localhost:3000, then http://localhost:3000/demo/deal. To run the checks:
+Open http://localhost:3000. To run the checks:
 
 ```bash
 npm run verify       # types, lint, format and unit tests
@@ -61,6 +64,8 @@ npm run test:web     # browser tests of that build, with a scripted model. Needs
 
 `.env.example` explains every setting. To run your own copy with accounts and sellers, read
 [self-hosting](docs/self-hosting.md).
+
+For seller-hosted checkout onboarding and validation, read [Connect a seller checkout to XVOIS](docs/integrations/ucp-sellers.md).
 
 ## Talk to it from your own agent
 

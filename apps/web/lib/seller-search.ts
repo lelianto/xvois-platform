@@ -3,6 +3,7 @@ import { call, readAddress } from "@/lib/sites-client";
 
 export const SEARCH_CURRENCIES = ["USD", "EUR", "GBP", "IDR"] as const;
 export const SEARCH_UNITS = ["once", "per_month", "per_night", "per_hour", "per_person"] as const;
+export const VOIS_CHAT_PATH = "/vois";
 
 export interface SearchBudget {
   amount: number;
@@ -25,8 +26,8 @@ export interface OtherWebsite {
   title: string;
 }
 
-/** `off`: no search engine is set up. `limited` and `failed` say why there are no other websites now. */
-export type WebState = "searched" | "off" | "limited" | "failed";
+/** `skipped`: a registered agent matched. `off`: no search engine is configured. */
+export type WebState = "searched" | "skipped" | "off" | "limited" | "failed";
 
 /** Without an agent and without a website, XVOIS does not show that address. */
 export type SearchResult =
@@ -49,4 +50,4 @@ export const searchSellers = (text: string, signal: AbortSignal, budget?: Search
 /** Reads the prices of one website now. This can take some seconds. */
 export const glanceAt = (url: string, signal: AbortSignal) => call<Glance>("POST", "/api/search/website", { url }, signal);
 
-export const searchPath = (address: string) => `/search?q=${encodeURIComponent(address)}`;
+export const searchPath = (address: string) => `${VOIS_CHAT_PATH}?q=${encodeURIComponent(address)}`;

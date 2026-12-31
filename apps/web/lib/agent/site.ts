@@ -32,7 +32,7 @@ async function readOwnJson(path: string): Promise<unknown> {
 
 /** The text of the home page, without the chat (nothing the visitor typed) and without the made-up examples. */
 export function homePageText(page: Document): string {
-  for (const element of page.querySelectorAll("script, style, [data-agent-chat], [data-example]")) element.remove();
+  for (const element of page.querySelectorAll("script, style, [data-agent-chat], [data-example], [data-home-visual]")) element.remove();
   const blocks = [...page.querySelectorAll("main h1, main h2, main h3, main p, main li")].map((element) =>
     (element.textContent ?? "").replace(/\s+/g, " ").trim(),
   );

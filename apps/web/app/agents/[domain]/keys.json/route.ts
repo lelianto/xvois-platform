@@ -7,6 +7,6 @@ interface Context {
   params: Promise<{ domain: string }>;
 }
 
-/** Public key of one seller, including the verification policy of a delegated key. */
+/** Public JWK Set that the owner can download and publish on the seller's website. */
 export const GET = async (request: Request, { params }: Context): Promise<Response> =>
   getCommerceHttp().agents.keys(request, (await params).domain);

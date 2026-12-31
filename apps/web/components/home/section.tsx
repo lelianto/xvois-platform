@@ -39,20 +39,3 @@ export function HomeSection(props: {
     </section>
   );
 }
-
-/**
- * Text with a made-up price. Programs, also the reader of XVOIS, take a short text with a currency and a number for an offer.
- * Here the sign stands apart from every number, so nobody quotes an example. People see and hear no difference.
- */
-export function ExampleText({ children }: { children: string }) {
-  const [start, ...rest] = children.split(/(?=\$\d)|(?<=\$)(?=\d)/);
-  return (
-    <>
-      {start}
-      {rest.map((piece, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one text never change their order.
-        <span key={index}>{piece}</span>
-      ))}
-    </>
-  );
-}

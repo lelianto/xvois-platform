@@ -64,23 +64,17 @@ const schemas: Record<string, Schema> = {
     card: { ...address, description: "The A2A Agent Card" },
     endpoint: { ...address, description: "The A2A address" },
   }),
-  KeyFile: object(
-    {
-      version: { type: "integer" },
-      domain: text(),
-      verification: { type: "string", const: "xvois", description: "The seller lets XVOIS publish this key" },
-      keys: array(
-        object({
-          keyId: text(),
-          alg: { type: "string", const: "ed25519" },
-          publicKey: text("32 bytes as base64url"),
-          use: array(text()),
-          status: text(),
-        }),
-      ),
-    },
-    ["verification"],
-  ),
+  KeyFile: object({
+    keys: array(
+      object({
+        kid: text(),
+        kty: { type: "string", const: "OKP" },
+        crv: { type: "string", const: "Ed25519" },
+        x: text("32 bytes as unpadded base64url"),
+        use: { type: "string", const: "sig" },
+      }),
+    ),
+  }),
   AgentCard: {
     type: "object",
     description: "An A2A 1.0 Agent Card. See https://a2a-protocol.org.",
@@ -268,6 +262,9 @@ export function openApi(publicUrl: string) {
         parameters: [domain],
       }),
       "/agents/{domain}/keys.json": read("getSellerKeys", "Get the public keys of a seller", ref("KeyFile"), { parameters: [domain] }),
+      "/agents/{domain}/jwks.json": read("getDelegatedSellerKeys", "Get a seller's delegated JWK Set", ref("KeyFile"), {
+        parameters: [domain],
+      }),
       "/agents/{domain}/a2a": { post: a2a("askSeller", "Ask the agent of one seller", { action: "search_offers" }, [domain]) },
       "/a2a": {
         post: a2a("askXvois", "Ask for the offers of all sellers", { action: "list_offers", seller: "shop.example" }),

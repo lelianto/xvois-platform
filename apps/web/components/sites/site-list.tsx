@@ -14,8 +14,8 @@ import { cn } from "@/lib/utils";
 /** What the owner can do next, when the site itself has nothing to report. */
 const NEXT: Record<SiteState, string> = {
   unverified: "Next: prove that the domain is yours.",
-  draft: "Next: choose what the agent may say and put it live.",
-  live: "Answers people and other agents now.",
+  draft: "Approve your agent’s content and offers before publishing.",
+  live: "Published in the Seller directory.",
   paused: "Answers nobody until you put it live again.",
   held: "Answers nobody. Open it to see why.",
 };
@@ -51,9 +51,9 @@ export function SiteList() {
   return (
     <AppShell
       current="/sites"
-      place="Your agents"
-      title="Your agents"
-      lead="Every website you set up, and what it needs from you."
+      place="Your Seller Agents"
+      title="Your Seller Agents"
+      lead="Review your websites, update approved offers, and publish or pause each agent."
       action={
         sites?.length ? (
           <Link href="/sites/new" className={buttonVariants()}>
@@ -64,17 +64,19 @@ export function SiteList() {
     >
       {problem ? (
         <div className="space-y-4">
-          <Problem title="Your agents could not be loaded">{problem}</Problem>
+          <Problem title="Your Seller Agents could not be loaded">{problem}</Problem>
           <Button onClick={() => void load()}>Try again</Button>
         </div>
       ) : sites === null ? (
         <p role="status" className="text-muted">
-          Loading your agents...
+          Loading your Seller Agents...
         </p>
       ) : sites.length === 0 ? (
         <div>
           <h2 className="text-heading">No agents yet</h2>
-          <p className="mt-2 max-w-measure text-muted">Enter the address of your website. You see the agent first and decide after that.</p>
+          <p className="mt-2 max-w-measure text-muted">
+            Preview what an agent can read from your website before you verify your domain and publish it.
+          </p>
           <Link href="/sites/new" className={buttonVariants({ className: "mt-6" })}>
             Make your first agent
           </Link>

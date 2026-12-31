@@ -19,6 +19,13 @@ describe("the privacy page", () => {
     expect(screen.queryByRole("heading", { name: "When you ask a seller for a price" })).toBeNull();
   });
 
+  it("says what happens to purchases and where the AI provider is", () => {
+    render(<PrivacyPage deals />);
+    expect(screen.getByRole("heading", { level: 2, name: "When you authorize a purchase" })).toBeTruthy();
+    expect(screen.getByText(/your account number is removed from it/)).toBeTruthy();
+    expect(screen.getByText(/company in China/)).toBeTruthy();
+  });
+
   it("is linked at the bottom of every page and says where to write", () => {
     expect(FOOTER_NAV.flatMap(({ items }) => items).map(({ href }) => href)).toContain("/privacy");
     render(<PrivacyPage deals />);

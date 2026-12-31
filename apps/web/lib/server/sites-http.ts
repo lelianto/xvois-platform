@@ -5,10 +5,13 @@ import { DOMAIN_VERIFICATION_METHODS } from "@xvois/trust";
 import { z } from "zod";
 import { type Api, refuse } from "./api";
 import { readBody } from "./body";
+import { createCheckoutAttribution } from "./checkout-attribution";
 import { getPlatform } from "./platform";
 import { logError, logInfo } from "./log";
 import { checkPublishedAgentCard } from "./published-agent-card";
 import { pictureResponse, type SitePictures } from "./site-picture";
+import { configuredCheckoutPartners } from "./ucp-checkout";
+import { reconcileCheckoutBatch } from "./ucp-reconciliation";
 
 type Handler = (request: Request) => Promise<Response>;
 type NamedHandler = (request: Request, name: string) => Promise<Response>;
@@ -49,6 +52,7 @@ export function createSitesHttp(options: {
   report: Sites["report"];
   click: Sites["click"];
   pictures: SitePictures;
+  checkoutResults?: (domain: string, since: string) => Promise<NonNullable<Awaited<ReturnType<SiteService["results"]>>["checkout"]>>;
 }): SitesHttp {
   const { api, sites, report, click, pictures } = options;
   return {
@@ -90,7 +94,12 @@ export function createSitesHttp(options: {
         sites.setAutomaticUpdates(session.actor, domain, body.automatic),
       )(request),
 
-    results: (request, domain) => api.signedIn({}, ({ session }) => sites.results(session.actor, domain))(request),
+    results: (request, domain) =>
+      api.signedIn({}, async ({ session }) => {
+        const results = await sites.results(session.actor, domain);
+        const checkout = await options.checkoutResults?.(domain.trim().toLowerCase(), results.since);
+        return { ...results, ...(checkout && { checkout }) };
+      })(request),
 
     picture: (request, domain) =>
       api.signedIn({}, async ({ session }) => {
@@ -125,6 +134,7 @@ const decision = z.strictObject({ action: z.enum(["stop", "allow", "hide", "show
 export function createOperationHttp(options: {
   env: Record<string, string | undefined>;
   tools: () => { daily: Sites["daily"]; decide: Sites["decide"]; glances: Pick<Sites["glances"], "hide"> };
+  checkout?: () => ReturnType<typeof reconcileCheckoutBatch>;
   onError?: (error: unknown) => void;
 }): OperationHttp {
   const { env, tools } = options;
@@ -150,9 +160,24 @@ export function createOperationHttp(options: {
   return {
     daily: (request) =>
       run("XVOIS_JOB_TOKEN", request, async () => {
-        const result = await tools().daily();
-        logInfo("sites daily batch completed", env, { ...result });
-        return result;
+        const [result, checkout] = await Promise.all([
+          tools().daily(),
+          options.checkout?.().catch((error: unknown) => {
+            onError(error);
+            return undefined;
+          }),
+        ]);
+        const report = { ...result, ...(checkout && { checkout }) };
+        logInfo("sites daily batch completed", env, {
+          ...result,
+          ...(checkout && {
+            checkoutChecked: checkout.checked,
+            checkoutVerified: checkout.verified,
+            checkoutClosed: checkout.closed,
+            checkoutRetry: checkout.retry,
+          }),
+        });
+        return report;
       }),
     decide: (request, domain) =>
       run("XVOIS_OPERATOR_TOKEN", request, async () => {
@@ -178,8 +203,23 @@ let operation: OperationHttp | undefined;
 export async function siteRoute(work: (http: SitesHttp) => Promise<Response>): Promise<Response> {
   try {
     if (!shared) {
-      const { api, sites, siteTools, pictures } = getPlatform();
-      shared = createSitesHttp({ api, sites, report: siteTools.report, click: siteTools.click, pictures });
+      const { api, sites, siteTools, pictures, store } = getPlatform();
+      const attribution = createCheckoutAttribution(store);
+      shared = createSitesHttp({
+        api,
+        sites,
+        report: siteTools.report,
+        click: siteTools.click,
+        pictures,
+        async checkoutResults(domain, since) {
+          const partners = configuredCheckoutPartners();
+          const partner = Object.hasOwn(partners, domain) ? partners[domain] : undefined;
+          return {
+            status: !partner ? "setup_required" : partner.sandbox ? "sandbox" : "connected",
+            verifiedOrders: await attribution.successful({ seller: domain, from: since, until: new Date().toISOString() }),
+          };
+        },
+      });
     }
     return await work(shared);
   } catch (error) {
@@ -194,6 +234,10 @@ function operationTools() {
 }
 
 export function getOperationHttp(): OperationHttp {
-  operation ??= createOperationHttp({ env: process.env, tools: operationTools });
+  operation ??= createOperationHttp({
+    env: process.env,
+    tools: operationTools,
+    checkout: () => reconcileCheckoutBatch(getPlatform().store),
+  });
   return operation;
 }

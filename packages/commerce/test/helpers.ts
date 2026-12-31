@@ -20,7 +20,7 @@ export const SELLER = "shop.example";
 
 export interface TestKey {
   privateKey: KeyObject;
-  /** Raw 32 bytes, base64url, as published in xvois-keys.json. */
+  /** Raw 32 bytes as base64url, as published in the JWK's x field. */
   publicKey: string;
 }
 

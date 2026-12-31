@@ -5,7 +5,6 @@ import { type MotionValue, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 import type { ReactNode } from "react";
 import { SceneFrame, useScene, useShare, useTrack } from "@/components/home/scene";
-import { ExampleText } from "@/components/home/section";
 import { Stage } from "@/components/page-container";
 import { AGENTS_BEATS, AGENTS_STEP_OF, CALL, CARD, COPY, QUESTION, QUOTE } from "@/lib/agents-scene";
 import { AGENTS_STEPS } from "@/lib/plain-language";
@@ -24,7 +23,7 @@ const BARS = [9, 17, 6, 21, 13, 24, 8, 15, 22, 11, 5, 19, 14, 23, 7, 18, 10, 20,
 }));
 
 /** Moves along the width of the picture, so one track fits every screen. */
-const useAcross = (time: Time, track: Track) => useTransform(useTrack(time, track), (value) => `${value.toFixed(3)}cqw`);
+const useAcross = (time: Time, track: Track) => useTransform(useTrack(time, track), (value) => `${value.toFixed(3)}%`);
 
 function Pattern({ className, children }: { className?: string; children?: ReactNode }) {
   return (
@@ -62,7 +61,7 @@ function Sent({ time, track, className, children }: { time: Time; track: typeof 
   // Above the line and not on it, so the line stays whole.
   const y = useTransform(shown, (value) => value * -28);
   return (
-    <m.div style={{ x: useAcross(time, track.x), opacity: shown, scale, y }} className="absolute top-7 left-0 sm:top-8">
+    <m.div style={{ left: useAcross(time, track.x), opacity: shown, scale, y }} className="absolute top-7 sm:top-8">
       <span
         className={cn(
           "absolute flex -translate-1/2 items-center gap-2 rounded-control px-3 py-2 font-medium whitespace-nowrap shadow-panel",
@@ -78,9 +77,9 @@ function Sent({ time, track, className, children }: { time: Time; track: typeof 
 /** Three waves from the buyer. The seller hears them and answers. */
 function Call({ time, delay }: { time: Time; delay: number }) {
   const share = useShare(time, CALL.start + delay, CALL.end + delay);
-  const x = useTransform(share, (value) => `${14 + value * 66}cqw`);
+  const left = useTransform(share, (value) => `${14 + value * 66}%`);
   const opacity = useTransform(share, (value) => (value === 0 || value === 1 ? 0 : 1 - value * 0.5));
-  return <m.span style={{ x, opacity }} className="absolute top-3 left-0 h-8 w-4 rounded-full border-r-3 border-ink sm:top-4" />;
+  return <m.span style={{ left, opacity }} className="absolute top-3 h-8 w-4 rounded-full border-r-3 border-ink sm:top-4" />;
 }
 
 /** The key comes down on the signature. When both have the same shape, the quote is real. */
@@ -102,7 +101,7 @@ function Quote({ time }: { time: Time }) {
   const worked = useTrack(time, QUOTE.worked);
   const checked = useTrack(time, QUOTE.checked);
   return (
-    <m.div style={{ x: useAcross(time, QUOTE.x), opacity: useTrack(time, QUOTE.shown) }} className="absolute top-36 left-0 z-10">
+    <m.div style={{ left: useAcross(time, QUOTE.x), opacity: useTrack(time, QUOTE.shown) }} className="absolute top-36 z-10">
       <div className={cn(PAPER, "h-50 p-3 sm:p-4")}>
         <span className="truncate text-note text-muted">
           <span className="max-sm:hidden">Team plan,</span> 50 users
@@ -112,19 +111,15 @@ function Quote({ time }: { time: Time }) {
             style={{ opacity: useTransform(worked, (value) => 1 - value) }}
             className="absolute inset-0 flex items-center justify-center text-lead font-medium sm:text-heading"
           >
-            <m.span style={{ x: useTransform(worked, (value) => value * 16) }}>
-              <ExampleText>$10</ExampleText>
-            </m.span>
+            <m.span style={{ x: useTransform(worked, (value) => value * 16) }}>Rate</m.span>
             <span className="px-2 text-muted">×</span>
-            <m.span style={{ x: useTransform(worked, (value) => value * -16) }}>50</m.span>
+            <m.span style={{ x: useTransform(worked, (value) => value * -16) }}>Qty</m.span>
           </m.span>
           <m.span
             style={{ opacity: worked, scale: useTransform(worked, (value) => 0.7 + value * 0.3) }}
-            className="display absolute inset-0 flex items-center justify-center text-title"
+            className="absolute inset-0 flex items-center justify-center text-heading"
           >
-            <span>
-              <ExampleText>$500</ExampleText>
-            </span>
+            <span>Total</span>
           </m.span>
         </span>
         <span className="relative mt-auto mb-3 block">
@@ -151,28 +146,26 @@ function Copy({ time }: { time: Time }) {
   const changed = useTrack(time, COPY.changed);
   const broken = useTrack(time, COPY.broken);
   return (
-    <m.div style={{ x: useAcross(time, COPY.x), opacity: useTrack(time, COPY.shown) }} className="absolute top-36 left-0">
+    <m.div style={{ left: useAcross(time, COPY.x), opacity: useTrack(time, COPY.shown) }} className="absolute top-36">
       <div className={cn(PAPER, "h-50 p-3 sm:p-4")}>
         <m.span style={{ opacity: broken }} className="absolute inset-0 rounded-control outline-2 -outline-offset-2 outline-danger" />
         <span className="truncate text-note text-muted">
           <span className="max-sm:hidden">Team plan,</span> 50 users
         </span>
-        <span className="display relative mt-2 flex h-12 items-center justify-center text-title">
+        <span className="relative mt-2 flex h-12 items-center justify-center text-heading">
           <span className="relative">
-            <span className="invisible">
-              <ExampleText>$500</ExampleText>
-            </span>
+            <span className="invisible">Changed</span>
             <m.span
               style={{ y: useTransform(changed, (value) => value * -20), opacity: useTransform(changed, (value) => 1 - value) }}
               className="absolute inset-0"
             >
-              <ExampleText>$500</ExampleText>
+              Total
             </m.span>
             <m.span
               style={{ y: useTransform(changed, (value) => (1 - value) * 20), opacity: changed }}
               className="absolute inset-0 text-danger"
             >
-              <ExampleText>$900</ExampleText>
+              Changed
             </m.span>
           </span>
         </span>
@@ -207,13 +200,14 @@ export function AgentsStory() {
   const { phase } = AGENTS_BEATS[scene.beat] ?? { phase: "hold" as const };
   const step = AGENTS_STEP_OF[phase];
   return (
-    <div className="mt-12">
+    <div data-home-visual="quote-exchange-steps" className="mt-12">
       <SceneFrame
         scene={scene}
-        summary="An example. A buyer’s agent finds a seller’s agent and asks for a price. The seller works it out, signs the quote and sends it. The signature fits, so the price is verified. Then somebody changes the price in a copy, and the signature no longer fits."
+        visual="agent-exchange"
+        summary="A diagram of a buyer’s agent requesting a signed quote and checking its signature. Changing the quote makes the signature fail."
       >
         <Stage>
-          <div aria-hidden="true" className="relative h-88 [container-type:inline-size]">
+          <div aria-hidden="true" className="relative h-88 overflow-x-clip">
             {/* A little lower on a phone, so a message above the line stays inside the picture. */}
             <div className="absolute inset-x-0 top-4 sm:top-0">
               <span className="absolute top-7 left-[14%] w-[72%] border-t border-dashed border-line-strong sm:top-8" />
@@ -222,7 +216,7 @@ export function AgentsStory() {
               <Call time={time} delay={360} />
               <Sent time={time} track={CARD} className="bg-surface">
                 <Store className="size-4 shrink-0" />
-                <span className="max-sm:text-note">software.example</span>
+                <span className="max-sm:text-note">Seller agent</span>
                 <Check className="size-4 shrink-0 text-teal max-sm:hidden" />
               </Sent>
               <Sent time={time} track={QUESTION} className="bg-ink text-surface">
@@ -231,10 +225,10 @@ export function AgentsStory() {
                   <span className="max-sm:hidden">A price for</span> 50 users?
                 </span>
               </Sent>
-              <Agent side="left" name="Buyer’s agent">
+              <Agent side="left" name="Buyer Agent">
                 <Bot className="size-7" />
               </Agent>
-              <Agent side="right" name="Your agent">
+              <Agent side="right" name="Seller Agent">
                 <Store className="size-7" />
               </Agent>
             </div>
@@ -253,18 +247,26 @@ export function AgentsStory() {
           </div>
         </Stage>
       </SceneFrame>
-      <ol className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-8 lg:grid-cols-5">
+      <ol data-home-card-sequence className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {AGENTS_STEPS.map(({ title, detail }, index) => (
-          <li key={title} className="relative border-t pt-4">
+          <li
+            data-home-card
+            key={title}
+            className="grid grid-cols-[auto_1fr] items-start gap-3 rounded-control bg-canvas p-4 lg:grid-cols-1"
+          >
             <span
               aria-hidden="true"
               className={cn(
-                "absolute inset-x-0 -top-px h-0.5 origin-left bg-ink transition-transform duration-enter ease-out",
-                step > index ? "scale-x-100" : "scale-x-0",
+                "grid size-8 place-items-center rounded-full text-note font-medium tabular-nums transition-colors duration-move",
+                step > index ? "bg-ink text-surface" : "bg-surface text-muted",
               )}
-            />
-            <h3 className="font-medium">{title}</h3>
-            <p className="mt-1 text-muted">{detail}</p>
+            >
+              {index + 1}
+            </span>
+            <div>
+              <h3 className="font-semibold">{title}</h3>
+              <p className="mt-1 text-muted">{detail}</p>
+            </div>
           </li>
         ))}
       </ol>

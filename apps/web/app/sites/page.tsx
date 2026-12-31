@@ -4,8 +4,8 @@ import { sharePage } from "@/lib/server/share";
 
 export const generateMetadata = (): Promise<Metadata> =>
   sharePage("your-agents", {
-    title: "Your agents",
-    description: "See what your agents did and change what they may say. Sign in to open this page.",
+    title: "Your Seller Agents",
+    description: "Sign in to review your Seller Agents, update approved prices, and manage who can find them in the seller directory.",
     robots: { index: false },
   });
 

@@ -8,15 +8,18 @@ afterEach(cleanup);
 
 const show = () => render(<LinkPreview page="https://xvois.com/agents/harbor.example" name="Harbor Hotel" />);
 const address = () => screen.getByRole("img").getAttribute("src");
+const still = () => new URL(address() ?? "", "https://xvois.com");
 
 it("shows the picture that chats get, and moves only when the owner asks", () => {
   show();
-  expect(address()).toBe("/agents/harbor.example/preview.png");
+  expect(still().pathname).toBe("/_next/image");
+  expect(still().searchParams.get("url")).toBe("/agents/harbor.example/preview.png");
+  expect(screen.getByRole("img").getAttribute("loading")).toBe("lazy");
   expect(screen.getByText(SHARE_NOTE)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Play the motion" }));
   expect(address()).toBe("/agents/harbor.example/preview.gif");
   fireEvent.click(screen.getByRole("button", { name: "Stop the motion" }));
-  expect(address()).toBe("/agents/harbor.example/preview.png");
+  expect(still().searchParams.get("url")).toBe("/agents/harbor.example/preview.png");
 });
 
 it("says so when the picture cannot be loaded", () => {

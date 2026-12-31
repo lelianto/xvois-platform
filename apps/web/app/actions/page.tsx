@@ -7,7 +7,7 @@ import { sharePage } from "@/lib/server/share";
 export const generateMetadata = (): Promise<Metadata> =>
   sharePage("tools", {
     title: "Approvals",
-    description: "Approve or deny what agents ask your site to do.",
+    description: "Review pending agent requests, decide which actions may proceed, and check their execution receipts.",
   });
 
 export default function ActionsPage() {

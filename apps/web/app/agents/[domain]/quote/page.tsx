@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { cache, Suspense } from "react";
+import { cache } from "react";
 import { QuoteDesk } from "@/components/quote-desk";
 import { Notice } from "@/components/ui/notice";
 import { sellerSiteUrl, toDeskOffers } from "@/lib/quote-desk";
 import { quotePath } from "@/lib/quote-path";
 import { getCommerce } from "@/lib/server/commerce";
-import { canQuote, keyIsPublished } from "@/lib/server/quote-desk";
+import { canQuote, publishedKeySource } from "@/lib/server/quote-desk";
 import { findAgent } from "@/lib/server/public-agent";
 import { getSellers, isLive, type Seller } from "@/lib/server/sellers";
 import { shareAgent } from "@/lib/server/share";
@@ -52,8 +52,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   );
 }
 
-async function KeyNotice({ domain, keyId }: { domain: string; keyId: string }) {
-  if ((await keyIsPublished(domain, keyId)) !== false) return null;
+function KeyNotice({ domain }: { domain: string }) {
   return (
     <Notice tone="attention" data-testid="key-notice" className="mx-auto mt-8 max-w-bar">
       A browser cannot read the signing key of this seller on {domain} yet. You can get a quote, but you cannot check it or agree to its
@@ -76,21 +75,16 @@ export default async function SellerQuotePage({ params, searchParams }: Props) {
   const website = sellerSiteUrl(seller.domain, seller.siteUrl);
   const selectedOffer = (await searchParams)?.offer;
   const signs = canQuote(seller);
+  const keySource = signs && seller.key && !seller.hostedQuoteKey ? await publishedKeySource(seller.domain, seller.key.keyId) : undefined;
   return (
     <QuoteDesk
       seller={{ name: plainText(seller.name), domain: seller.domain }}
       offers={offers}
       initialOfferId={typeof selectedOffer === "string" ? selectedOffer : undefined}
       canQuote={signs}
-      keyMode={seller.hostedQuoteKey ? "xvois" : "seller"}
+      keyMode={seller.hostedQuoteKey ? "xvois" : keySource ? keySource.mode : "seller"}
       website={website}
-      notice={
-        signs && seller.key && !seller.hostedQuoteKey ? (
-          <Suspense fallback={null}>
-            <KeyNotice domain={seller.domain} keyId={seller.key.keyId} />
-          </Suspense>
-        ) : null
-      }
+      notice={keySource === false ? <KeyNotice domain={seller.domain} /> : null}
     />
   );
 }

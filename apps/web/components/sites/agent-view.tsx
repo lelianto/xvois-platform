@@ -25,11 +25,11 @@ export interface PublicAgent {
     id: string;
     title: string;
     description?: string;
-    demoCheckout?: boolean;
     price: string;
     sourceUrl?: string;
     ownerNote?: string;
     buyUrl?: string;
+    quotable?: boolean;
   }>;
   /** Where buyers go on, for prices without an address of their own. */
   buyUrl?: string;
@@ -85,9 +85,9 @@ export function AgentView({ agent }: { agent: PublicAgent }) {
           </h2>
           <AskAgent
             domain={domain}
+            quoteOffers={agent.canQuote ? offers.filter(({ quotable }) => quotable).map(({ id }) => id) : []}
             voiceEnabled={agent.voiceEnabled}
             examples={[first ? `How much is ${plainText(first)}?` : "What do you offer?"]}
-            demoOffers={offers.filter(({ demoCheckout }) => demoCheckout).map(({ id }) => id)}
           />
         </section>
       </Stage>

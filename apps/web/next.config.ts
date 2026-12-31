@@ -14,7 +14,7 @@ const m1Paths = [
   "/offers.json",
   "/xvois_com.network.json",
   "/.well-known/xvois-offers.json",
-  "/.well-known/xvois-keys.json",
+  "/.well-known/jwks.json",
 ];
 
 /** Leads programs from a page to the files that are made for them. */
@@ -59,6 +59,7 @@ const nextConfig: NextConfig = {
       },
       ...["/", "/developers"].map((source) => ({ source, headers: [{ key: "Link", value: discoveryLinks }] })),
       ...m1Paths.map((source) => ({ source, headers: m1Headers })),
+      { source: "/.well-known/jwks.json", headers: [{ key: "Content-Type", value: "application/jwk-set+json" }] },
     ];
   },
 };

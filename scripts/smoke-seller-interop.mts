@@ -1,7 +1,7 @@
 import { hashQuoteRequest, quoteSchema, verifyQuote } from "@xvois/trust";
 import { guardedRequest } from "@xvois/shared";
 import { z } from "zod";
-import { findSellerKey } from "../apps/web/lib/quote-check.js";
+import { delegatedJwksPath, findQuotePublicKey, sellerJwksUrl } from "../apps/web/lib/quote-jwks.js";
 
 const [domain, offerId] = process.argv.slice(2);
 if (!domain || !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(domain) || !offerId || offerId.length > 200) {
@@ -14,18 +14,20 @@ const id = crypto.randomUUID();
 const args = { quantity: 1 };
 let stage = "discovering the seller Agent Card";
 
-async function read(url: string, body?: object) {
+async function read(url: string, body?: object, allowMissing = false) {
   const response = await guardedRequest(url, {
     timeoutMs: 8_000,
     maxBytes: 256_000,
     ...(body ? { method: "POST", body: JSON.stringify(body) } : { maxRedirects: 0 }),
     headers: { Accept: "application/json", ...(body ? { "Content-Type": "application/json", "A2A-Version": "1.0" } : {}) },
     checkResponse: ({ status, headers }) => {
-      if (status !== 200 || !/^application\/(?:a2a\+)?json\b/i.test(headers.get("content-type") ?? "")) {
+      if (allowMissing && status === 404) return;
+      if (status !== 200 || !/^application\/(?:(?:a2a|jwk-set)\+)?json\b/i.test(headers.get("content-type") ?? "")) {
         throw new Error("Expected a public JSON response.");
       }
     },
   });
+  if (allowMissing && response.status === 404) return undefined;
   return JSON.parse(response.text()) as unknown;
 }
 
@@ -53,12 +55,10 @@ try {
   const { quote } = z.object({ quote: quoteSchema }).parse(payload.result.message.parts.find(({ data }) => data !== undefined)?.data);
 
   stage = "verifying the quote with an active key";
-  const sellerKeyFile = await read(`${origin}/.well-known/xvois-keys.json`).catch(() => undefined);
-  // A seller-hosted response is authoritative even if it has withdrawn the old key.
-  const delegated = !sellerKeyFile && new URL(supported.url).origin === hosted
-    ? await read(`${hosted}/agents/${domain}/keys.json`) : undefined;
-  const file = sellerKeyFile ?? (z.object({ verification: z.literal("xvois") }).safeParse(delegated).success ? delegated : undefined);
-  const key = findSellerKey(file, domain, quote.signature.keyId);
+  const delegated = new URL(supported.url).origin === hosted
+    ? await read(`${hosted}${delegatedJwksPath(domain)}`, undefined, true) : undefined;
+  const file = delegated ?? await read(sellerJwksUrl(domain));
+  const key = findQuotePublicKey(file, quote.signature.keyId);
   if (!key || !quote.merchant.verified ||
     !verifyQuote(quote, { publicKey: key, expected: { domain, offerId, requestHash: hashQuoteRequest(args) } }).valid) {
     throw new Error("Quote did not verify.");

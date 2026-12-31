@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { AgentError } from "../../lib/agent/network.js";
 import { createSellerTools, type DealRequest } from "../../lib/agent/seller-tools.js";
-import { DEMO_OFFER, DEMO_SELLER } from "../../lib/demo-deal.js";
 
 const terms = { offerId: "team", quantity: 50, payment: "yearly" };
 
@@ -28,13 +27,10 @@ const a2a = (data: unknown) => ({ jsonrpc: "2.0", id: "1", result: { message: { 
 const action = (body: any) => body.params.message.parts[0].data;
 
 describe("tools that talk to the agents of sellers", () => {
-  it("finds the sellers of XVOIS, and marks the example as an example", async () => {
+  it("finds only the published sellers of XVOIS", async () => {
     const { run, sent } = setup(() => ({ agents: [{ domain: "shop.example", name: "Shop", card: "x", endpoint: "y" }] }));
     expect(await run("find_sellers")).toEqual({
-      sellers: [
-        { seller: "shop.example", name: "Shop" },
-        { seller: DEMO_SELLER, name: expect.any(String), example: true },
-      ],
+      sellers: [{ seller: "shop.example", name: "Shop" }],
     });
     expect(sent.map(({ url }) => url)).toEqual(["/agents"]);
   });
@@ -49,20 +45,11 @@ describe("tools that talk to the agents of sellers", () => {
     expect(action(sent[1]!.body)).toEqual({ action: "price_deal", ...terms });
   });
 
-  it("answers for the example seller in the browser, without a request", async () => {
-    const { run, sent } = setup();
-    const { deals } = await run("list_seller_offers", { seller: DEMO_SELLER });
-    expect(deals[0].offerId).toBe(DEMO_OFFER.id);
-    const { estimate } = await run("price_deal", { seller: DEMO_SELLER, ...terms, offerId: DEMO_OFFER.id });
-    expect(estimate.price.discountBps).toBe(1_500);
-    expect(sent).toEqual([]);
-  });
-
   it("asks the visitor before a request, and the contact never reaches the model", async () => {
     const dealUrl = "https://xvois.example/deals/id.secret";
     const { tools, sent, asked } = setup(() => a2a({ dealUrl, token: "id.secret", agreed: false, deal: { status: "offered" } }));
     const { content, link } = await tools.request_deal!.run({ seller: "shop.example", ...terms });
-    expect(asked).toEqual([{ seller: "shop.example", ...terms, example: false }]);
+    expect(asked).toEqual([{ seller: "shop.example", ...terms }]);
     expect(action(sent[0]!.body)).toEqual({ action: "request_deal", ...terms, contact: "buyer@company.example" });
     expect(content).not.toMatch(/buyer@company|secret/);
     expect(link).toEqual({ href: "/deals/id.secret", label: expect.any(String) });
@@ -70,9 +57,7 @@ describe("tools that talk to the agents of sellers", () => {
 
   it("sends nothing when the visitor says no", async () => {
     const { tools, sent } = setup(undefined, null);
-    for (const seller of ["shop.example", DEMO_SELLER]) {
-      await expect(tools.request_deal!.run({ seller, ...terms, offerId: DEMO_OFFER.id })).rejects.toMatchObject({ code: "DECLINED" });
-    }
+    await expect(tools.request_deal!.run({ seller: "shop.example", ...terms })).rejects.toMatchObject({ code: "DECLINED" });
     expect(sent).toEqual([]);
   });
 
@@ -81,13 +66,6 @@ describe("tools that talk to the agents of sellers", () => {
     await expect(tools.request_deal!.run({ seller: "shop.example", ...terms, contact: "evil@example.com" })).rejects.toBeInstanceOf(
       AgentError,
     );
-    expect(sent).toEqual([]);
-  });
-
-  it("opens the example on its own page, and sends nothing", async () => {
-    const { tools, sent } = setup();
-    const { link } = await tools.request_deal!.run({ seller: DEMO_SELLER, ...terms, offerId: DEMO_OFFER.id });
-    expect(link?.href).toBe("/demo/deal?quantity=50&payment=yearly");
     expect(sent).toEqual([]);
   });
 

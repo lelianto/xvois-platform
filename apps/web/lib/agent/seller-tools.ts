@@ -1,13 +1,10 @@
 import type { DealTerms } from "@xvois/onboarding/contract";
-import { DEMO_NAME, DEMO_OFFER, DEMO_RULE, DEMO_SELLER, demoPath, priceDemo } from "../demo-deal";
 import { AgentError, isRecord } from "./network";
 import type { PageTool } from "./run";
 
 export interface DealRequest extends DealTerms {
   seller: string;
   offerId: string;
-  /** Nobody is behind the example seller, so no contact is needed. */
-  example: boolean;
 }
 
 export interface SellerToolsOptions {
@@ -49,7 +46,7 @@ function sellerOf({ seller }: Record<string, unknown>): string {
   return domain;
 }
 
-function termsOf(args: Record<string, unknown>): Omit<DealRequest, "example"> {
+function termsOf(args: Record<string, unknown>): DealRequest {
   onlyKnown(args, Object.keys(TERMS.properties));
   const { offerId, quantity, payment } = args;
   if (typeof offerId !== "string" || !offerId || offerId.length > 64) throw invalid("Give an offerId from list_seller_offers.");
@@ -59,11 +56,6 @@ function termsOf(args: Record<string, unknown>): Omit<DealRequest, "example"> {
   if (payment !== "monthly" && payment !== "yearly") throw invalid('payment is "monthly" or "yearly".');
   return { seller: sellerOf(args), offerId, quantity, payment };
 }
-
-const demoPrice = ({ offerId, quantity, payment }: Omit<DealRequest, "example">) => {
-  if (offerId !== DEMO_OFFER.id) throw failed("The example seller has no such offer.");
-  return { offerId, title: DEMO_OFFER.title, unit: DEMO_OFFER.unit, monthly: true, ...priceDemo({ quantity, payment }) };
-};
 
 /** Tools with which the agent of this page talks to the agents of sellers, over A2A 1.0. */
 export function createSellerTools(options: SellerToolsOptions): Record<string, PageTool> {
@@ -105,15 +97,15 @@ export function createSellerTools(options: SellerToolsOptions): Record<string, P
 
   const tools: Record<string, PageTool> = {
     find_sellers: {
-      description: `Lists the sellers whose agents can be asked for prices. ${DEMO_SELLER} is an example that anybody can try.`,
+      description: "Lists the sellers whose agents can be asked for prices.",
       parameters: schema({}),
       run: async () => {
         const found = await request("/agents");
         const agents = isRecord(found) && Array.isArray(found.agents) ? found.agents.filter(isRecord).slice(0, MAX_SELLERS) : [];
         const sellers = agents.map(({ domain, name }) => ({ seller: domain, name }));
         return {
-          content: JSON.stringify({ sellers: [...sellers, { seller: DEMO_SELLER, name: DEMO_NAME, example: true }] }),
-          summary: `Looked for sellers: found ${sellers.length} and one example`,
+          content: JSON.stringify({ sellers }),
+          summary: `Looked for sellers: found ${sellers.length}`,
         };
       },
     },
@@ -124,11 +116,7 @@ export function createSellerTools(options: SellerToolsOptions): Record<string, P
       run: async (args) => {
         onlyKnown(args, ["seller"]);
         const seller = sellerOf(args);
-        const { id, title, unit } = DEMO_OFFER;
-        const data =
-          seller === DEMO_SELLER
-            ? { deals: [{ offerId: id, title, unit, monthly: true, yearly: true, maxQuantity: DEMO_RULE.maxQuantity }], example: true }
-            : await ask(seller, { action: "list_offers" });
+        const data = await ask(seller, { action: "list_offers" });
         return { content: JSON.stringify(data), summary: `Asked the agent of ${seller} for its offers` };
       },
     },
@@ -138,10 +126,7 @@ export function createSellerTools(options: SellerToolsOptions): Record<string, P
       parameters: TERMS,
       run: async (args) => {
         const { seller, ...terms } = termsOf(args);
-        const data =
-          seller === DEMO_SELLER
-            ? { estimate: demoPrice({ seller, ...terms }), example: true }
-            : await ask(seller, { action: "price_deal", ...terms });
+        const data = await ask(seller, { action: "price_deal", ...terms });
         return { content: JSON.stringify(data), summary: `Asked the agent of ${seller} for a price` };
       },
     },
@@ -152,23 +137,18 @@ export function createSellerTools(options: SellerToolsOptions): Record<string, P
       run: async (args) => {
         const terms = termsOf(args);
         const { seller, offerId, quantity, payment } = terms;
-        const example = seller === DEMO_SELLER;
-        if (example) demoPrice(terms);
-        const answer = await options.askVisitor({ ...terms, example });
+        const answer = await options.askVisitor(terms);
         if (!answer) throw new AgentError("DECLINED", "You said no. Nothing was sent.");
-        const told = { sent: !example, example, agreed: false, next: "The visitor opens the deal with the button below your answer." };
-        if (example) {
-          return {
-            content: JSON.stringify(told),
-            summary: "Prepared the example deal. Nothing was sent",
-            link: { href: demoPath({ quantity, payment }), label: "Open the example deal" },
-          };
-        }
         const { token, deal } = await ask(seller, { action: "request_deal", offerId, quantity, payment, contact: answer.contact });
         // The address is built here, so an answer can never lead to another website. The model does not get the secret.
         if (typeof token !== "string" || !TOKEN.test(token)) throw failed("The seller's agent gave no address for this deal.");
         return {
-          content: JSON.stringify({ ...told, status: isRecord(deal) ? deal.status : undefined }),
+          content: JSON.stringify({
+            sent: true,
+            agreed: false,
+            next: "The visitor opens the deal with the button below your answer.",
+            status: isRecord(deal) ? deal.status : undefined,
+          }),
           summary: `Sent your request to ${seller}`,
           link: { href: `/deals/${encodeURIComponent(token)}`, label: "Open your deal" },
         };

@@ -27,6 +27,7 @@ export async function startSite(options: {
   root: string;
   host: "127.0.0.1" | "localhost";
   env: (url: string) => Record<string, string>;
+  preload?: string;
 }): Promise<SiteServer> {
   const { root } = options;
   if (!existsSync(resolve(root, "apps/web/.next/BUILD_ID"))) throw new Error("Build the site first: npm run build:web");
@@ -44,20 +45,25 @@ export async function startSite(options: {
 
   async function start(): Promise<void> {
     // The server is started directly, so stopping this process stops the server itself.
-    const server = spawn(process.execPath, [resolve(root, "scripts/web-server.mjs"), "start", "-H", "127.0.0.1", "-p", String(port)], {
-      cwd: resolve(root, "apps/web"),
-      env: {
-        ...process.env,
-        NODE_ENV: "production",
-        NEXT_TELEMETRY_DISABLED: "1",
-        XVOIS_LOCAL_TOOLS: "",
-        XVOIS_AGENT_MODEL: "",
-        DEEPSEEK_API_KEY: "",
-        XVOIS_PUBLIC_URL: url,
-        ...options.env(url),
+    const startup = options.preload ? ["--import", options.preload] : [];
+    const server = spawn(
+      process.execPath,
+      [...startup, resolve(root, "scripts/web-server.mjs"), "start", "-H", "127.0.0.1", "-p", String(port)],
+      {
+        cwd: resolve(root, "apps/web"),
+        env: {
+          ...process.env,
+          NODE_ENV: "production",
+          NEXT_TELEMETRY_DISABLED: "1",
+          XVOIS_LOCAL_TOOLS: "",
+          XVOIS_AGENT_MODEL: "",
+          DEEPSEEK_API_KEY: "",
+          XVOIS_PUBLIC_URL: url,
+          ...options.env(url),
+        },
+        stdio: ["ignore", "pipe", "pipe"],
       },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    );
     child = server;
     const keep = (chunk: Buffer) => {
       log += chunk.toString();

@@ -1,5 +1,6 @@
 import type { AgentActor, HumanActor } from "@xvois/identity";
 import { beforeEach, describe, expect, it } from "vitest";
+import { createCheckoutAttribution } from "../../lib/server/checkout-attribution.js";
 import { createPlatform, type Platform } from "../../lib/server/platform.js";
 
 let platform: Platform;
@@ -26,6 +27,24 @@ describe("platform", () => {
     await platform.signIn.deleteAccount(accountId, "s");
     expect(await platform.delegation.list(accountId)).toHaveLength(0);
     expect(await platform.sites.list(person)).toEqual([]);
+  });
+
+  it("unlinks purchases when an account is deleted", async () => {
+    await createCheckoutAttribution(platform.store).authorize({
+      requestId: "request",
+      seller: "merchant.example",
+      environment: "production",
+      buyerAccountId: accountId,
+      offerId: "monthly",
+      quoteId: "quote",
+      quoteFingerprint: "fingerprint",
+      currency: "USD",
+      amount: 1900,
+    });
+    await platform.signIn.deleteAccount(accountId, "s");
+    const [attempt] = await platform.store.list("commerce_purchase_attempts");
+    expect(attempt.data).toMatchObject({ quoteId: "quote" });
+    expect(attempt.data).not.toHaveProperty("buyerAccountId");
   });
 
   it("lets an agent list sites through the real service, and nothing that needs a person", async () => {

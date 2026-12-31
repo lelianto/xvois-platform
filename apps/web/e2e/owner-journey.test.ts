@@ -7,13 +7,14 @@ import { join } from "node:path";
 import { SendMessageRequest } from "@a2a-js/sdk";
 import { ClientFactory } from "@a2a-js/sdk/client";
 import { FirestoreStore, SqliteStore, type Store } from "@xvois/store";
-import { verifyQuote } from "@xvois/trust";
+import { quoteSchema, verifyQuote } from "@xvois/trust";
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFailed } from "vitest";
 import { type FakeGoogle, startFakeGoogle } from "../../../packages/identity/test/fake-google.js";
 import { DAY_MS, timedId } from "../../../packages/onboarding/src/limits.js";
 import { SITES, type SiteRecord } from "../../../packages/onboarding/src/site-record.js";
 import { QUEUE, type QueueEntry } from "../../../packages/onboarding/src/site-service.js";
+import { findQuotePublicKey } from "../lib/quote-jwks.js";
 import { type SiteServer, startSite } from "./site-server.js";
 
 /**
@@ -51,6 +52,7 @@ let site: SiteServer;
 let browser: Browser;
 let ana: BrowserContext;
 let page: Page;
+let buyerOfferId: string | undefined;
 const problems: string[] = [];
 const secrets: string[] = [];
 
@@ -153,6 +155,15 @@ async function askAgent(input: string | Record<string, unknown>): Promise<string
   });
   if (response.status === 429) throw new Error("The test asked too often.");
   return `${response.status} ${await response.text()}`;
+}
+
+async function discoverSellerCard(domain: string): Promise<string | undefined> {
+  const response = await fetch(`${site.url}/.well-known/ai-catalog.json`);
+  expect(response.status).toBe(200);
+  const { entries } = (await response.json()) as { entries: Array<{ type: string; url: string }> };
+  return entries.find(
+    ({ type, url }) => type === "application/a2a-agent-card+json" && new URL(url).pathname === `/agents/${domain}/agent-card.json`,
+  )?.url;
 }
 
 const operate = (path: string, bearer: string, body = {}) =>
@@ -267,7 +278,7 @@ beforeEach(() => {
 describe("from a website to a live agent", () => {
   it("shows the agent of a website before anybody signs in", async () => {
     await page.goto("/");
-    await page.getByRole("link", { name: "Make an agent from your website" }).first().click();
+    await page.getByRole("main").getByRole("link", { name: "Create a Seller Agent", exact: true }).click();
     await page.getByLabel("Website address").fill(shopUrl);
     await page.getByRole("button", { name: "Show my agent" }).click();
     await page.getByRole("heading", { name: "Your agent, before it is live" }).waitFor();
@@ -327,7 +338,7 @@ describe("from a website to a live agent", () => {
     await buyer.getByRole("heading", { name: `${DOMAIN} has no agent on XVOIS yet` }).waitFor();
     const search = async (text: string) => {
       await buyer.getByLabel("What do you need?").fill(text);
-      await buyer.getByRole("button", { name: "Search", exact: true }).click();
+      await buyer.getByRole("button", { name: "Send message" }).click();
     };
     await search(shopUrl);
     await buyer.getByText("USD 19.00").first().waitFor();
@@ -386,6 +397,7 @@ describe("from a website to a live agent", () => {
       .first()
       .waitFor();
     expect(await askAgent("How much is a bike check?")).toMatch(/^404/);
+    expect(await discoverSellerCard(DOMAIN)).toBeUndefined();
     await page.getByRole("button", { name: "Change what it may say" }).click();
     await page.getByRole("button", { name: "Approve and go live" }).click();
     await page.getByRole("heading", { name: "Your agent is live" }).waitFor();
@@ -405,19 +417,14 @@ describe("from a website to a live agent", () => {
       .getByText(/19\.00/)
       .first()
       .waitFor();
+    const quoteLink = (await answer.getByRole("link", { name: "Get a signed quote" }).getAttribute("href")) ?? "";
+    expect(quoteLink).toMatch(/\/quote\?offer=/);
     await context.route("https://pay.example/**", (route) => route.fulfill({ contentType: "text/html", body: "<h1>Pay here</h1>" }));
-    const [checkout] = await Promise.all([
-      context.waitForEvent("page"),
-      answer.getByRole("link", { name: /^Continue at pay\.example/ }).click(),
-    ]);
-    await checkout.getByRole("heading", { name: "Pay here" }).waitFor();
-    expect(checkout.url()).toBe("https://pay.example/bikes");
-    await checkout.close();
     await visitor.getByLabel("Your question").fill("Is tax included for that offer?");
     await visitor.getByRole("button", { name: "Ask", exact: true }).click();
     await visitor.getByText("Tax information for Bike check is unavailable.").waitFor();
     await fitsPhone(visitor, "agent");
-    for (const path of [`/agents/${DOMAIN}`, `/agents/${DOMAIN}/quote`]) {
+    for (const path of [quoteLink, `/agents/${DOMAIN}`, `/agents/${DOMAIN}/quote`]) {
       await visitor.goto(path);
       const [shopTab] = await Promise.all([
         context.waitForEvent("page"),
@@ -436,16 +443,32 @@ describe("from a website to a live agent", () => {
     expect(await askAgent("How much is a bike check?")).toContain("19.00");
     expect(await askAgent("Are dogs welcome?")).toContain("Dogs are welcome");
 
-    const { offers } = await publicOffers();
-    const response = await fetch(`${site.url}/api/quotes`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ seller: DOMAIN, offerId: offers[0]?.id }),
-    });
-    expect(response.status).toBe(200);
-    const { quote } = (await response.json()) as { quote: unknown };
-    const { keys } = (await (await fetch(`${site.url}/agents/${DOMAIN}/keys.json`)).json()) as { keys: Array<{ publicKey: string }> };
-    expect(verifyQuote(quote, { publicKey: keys[0]?.publicKey ?? "", expected: { domain: DOMAIN } })).toMatchObject({ valid: true });
+    // The list of live sellers is kept for some seconds, and was read just before the agent went live.
+    await expect.poll(() => discoverSellerCard(DOMAIN), { timeout: 10_000, interval: 250 }).toBeDefined();
+    const card = await discoverSellerCard(DOMAIN);
+    if (!card) throw new Error("The published seller was not discoverable in the public AI catalog.");
+    const client = await new ClientFactory().createFromUrl(card, "");
+    const send = async (data: Record<string, unknown>) => {
+      const result = await client.sendMessage(
+        SendMessageRequest.fromJSON({
+          message: { messageId: crypto.randomUUID(), role: "ROLE_USER", parts: [{ data }] },
+        }),
+      );
+      const content = "parts" in result ? result.parts.find((part) => part.content?.$case === "data")?.content : undefined;
+      if (content?.$case !== "data") throw new Error("Expected a structured response from the discovered Seller Agent.");
+      return content.value;
+    };
+    const { offers } = (await send({ action: "list_offers" })) as { offers: Array<{ id: string; title: string }> };
+    const offer = offers.find(({ title }) => title === "Bike check");
+    if (!offer) throw new Error("The published catalog was missing the owner-approved offer.");
+    const quote = quoteSchema.parse((await send({ action: "request_quote", offerId: offer.id })).quote);
+    const jwks = await fetch(new URL("jwks.json", card));
+    expect(jwks.status).toBe(200);
+    const publicKey = findQuotePublicKey(await jwks.json(), quote.signature.keyId);
+    expect(publicKey).toBeDefined();
+    expect(verifyQuote(quote, { publicKey, expected: { domain: DOMAIN, offerId: offer.id } })).toMatchObject({ valid: true });
+    expect(quote.totals.total).toEqual({ amount: 1900, currency: "USD" });
+    buyerOfferId = quote.offer.id;
     await context.close();
   });
 
@@ -455,7 +478,7 @@ describe("from a website to a live agent", () => {
     await buyer.goto(`/search?q=${DOMAIN}`);
     await buyer.getByRole("heading", { name: `${DOMAIN} has an agent` }).waitFor();
     await buyer.getByLabel("What do you need?").fill("somebody who checks my bike");
-    await buyer.getByRole("button", { name: "Search", exact: true }).click();
+    await buyer.getByRole("button", { name: "Send message" }).click();
     await buyer.getByRole("heading", { name: "With an agent" }).waitFor();
     await buyer.getByRole("link", { name: /^Ask / }).click();
     await buyer.waitForURL(`${site.url}/agents/${DOMAIN}`);
@@ -471,8 +494,8 @@ describe("from a website to a live agent", () => {
     await page.getByRole("heading", { name: "Your agent is live" }).waitFor();
     // The menu of the agent takes the place of the bar of the public pages, folds, and stays folded.
     expect(await page.getByRole("navigation", { name: "Primary" }).count()).toBe(0);
-    await page.getByRole("complementary").getByRole("link", { name: "Your agents" }).click();
-    await page.getByRole("heading", { level: 1, name: "Your agents" }).waitFor();
+    await page.getByRole("complementary").getByRole("link", { name: "Your Seller Agents" }).click();
+    await page.getByRole("heading", { level: 1, name: "Your Seller Agents" }).waitFor();
     await page
       .getByRole("main")
       .getByRole("link", { name: new RegExp(DOMAIN) })
@@ -507,11 +530,6 @@ describe("from a website to a live agent", () => {
     await page.getByRole("row", { name: "Buy link opened, about 3 Unknown" }).waitFor();
     await fitsPhone(page, "results");
   });
-
-  async function publicOffers(): Promise<{ offers: Array<{ id: string }> }> {
-    const { body } = await call(page, "GET", `/api/sites/${DOMAIN}`);
-    return body;
-  }
 
   it("keeps the session and the agent when the server starts again", async () => {
     await site.stop();
@@ -638,8 +656,11 @@ describe("an assistant that acts for the owner", () => {
       const response = await fetch(`${site.url}${path}`, { method, headers, ...(method === "GET" ? {} : { body: "{}" }) });
       expect([400, 401], `${method} ${path}`).toContain(response.status);
     }
+    if (!buyerOfferId) throw new Error("The buyer did not discover an approved offer to test after pausing.");
     expect(await tool("pause_site", { domain: DOMAIN })).toMatch(/^200/);
     await expect.poll(() => askAgent("How much is a bike check?"), { timeout: 10_000, interval: 250 }).toMatch(/^404/);
+    await expect.poll(() => discoverSellerCard(DOMAIN), { timeout: 10_000, interval: 250 }).toBeUndefined();
+    expect(await askAgent({ action: "request_quote", offerId: buyerOfferId })).toMatch(/^404/);
     await page.goto(`/sites/${DOMAIN}`);
     await page.getByRole("button", { name: "Put it live again" }).click();
     await expect.poll(() => askAgent("How much is a bike check?"), { timeout: 10_000, interval: 250 }).toContain("25.00");
@@ -966,10 +987,10 @@ describe("operation and the end", () => {
       if (data?.$case !== "data") throw new Error("Expected a structured quote.");
       const { quote } = data.value as { quote: Record<string, unknown> };
       const { keys } = (await (await fetch(`${site.url}/agents/${BLOCKED_DOMAIN}/keys.json`)).json()) as {
-        keys: Array<{ publicKey: string }>;
+        keys: Array<{ x: string }>;
       };
       const verify = (value: unknown) =>
-        verifyQuote(value, { publicKey: keys[0]?.publicKey, expected: { domain: BLOCKED_DOMAIN, offerId: listed.id } }).valid;
+        verifyQuote(value, { publicKey: keys[0]?.x, expected: { domain: BLOCKED_DOMAIN, offerId: listed.id } }).valid;
       expect(quote).toMatchObject({ priceBasis: "firm", checkoutUrl, totals: { total: { amount: 700, currency: "USD" } } });
       expect(verify(quote)).toBe(true);
       expect(verify({ ...quote, checkoutUrl: "https://other.example/checkout" })).toBe(false);

@@ -1,16 +1,11 @@
 {
-  "version": 1,
-  "domain": "xvois.com",
   "keys": [
     {
-      "keyId": "xvois-2026-12",
-      "alg": "ed25519",
-      "publicKey": "6YNMTcF0wUtak6GvUE9fRzS4XWwDjjDv29b_-chCF64",
-      "use": [
-        "quote",
-        "receipt"
-      ],
-      "status": "active"
+      "kid": "xvois-2026-12",
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "6YNMTcF0wUtak6GvUE9fRzS4XWwDjjDv29b_-chCF64",
+      "use": "sig"
     }
   ]
 }

@@ -157,25 +157,14 @@ const onFailure = () =>
   });
 
 describe("a price request that becomes a deal", () => {
-  it("is what the home page promises while deals are switched on", async () => {
+  it("shows the same home promise and explains price requests while deals are switched on", async () => {
     onFailure();
     await buyer.goto("/");
-    await buyer.getByRole("heading", { level: 1, name: "Turn price requests into deals" }).waitFor();
-    expect(await buyer.title()).toBe("XVOIS: Turn price requests into deals");
-    await buyer.getByRole("link", { name: "See an example deal" }).click();
-    expect(await buyer.locator("#example").textContent()).toContain("$5,100");
+    await buyer.getByRole("heading", { level: 1, name: "Commerce for the Agentic Web" }).waitFor();
+    expect(await buyer.title()).toBe("XVOIS: Commerce for the Agentic Web");
+    expect(await buyer.locator("#price-requests").textContent()).toContain("Buyers can ask for a discount on eligible offers.");
+    expect(await buyer.locator('a[href^="/demo/"]').count()).toBe(0);
     await fits(buyer, "home");
-  });
-
-  it("plays the example again and again without moving the page", async () => {
-    onFailure();
-    const scene = buyer.locator("#example [data-example]");
-    const height = (await scene.boundingBox())?.height;
-    const agreed = () =>
-      scene.getByText("Agreed", { exact: true }).evaluate((element) => Number(getComputedStyle(element.parentElement ?? element).opacity));
-    await expect.poll(agreed, { timeout: 15_000 }).toBe(0);
-    await expect.poll(agreed, { timeout: 15_000 }).toBe(1);
-    expect((await scene.boundingBox())?.height).toBe(height);
   });
 
   it("starts with rules of the owner, and buyers see nothing before that", async () => {
@@ -335,9 +324,7 @@ describe("a price request that becomes a deal", () => {
       },
     });
     const { keys } = await call(buyer, "GET", `/agents/${DOMAIN}/keys.json`);
-    expect(verifyQuote(quote, { publicKey: keys[0].publicKey, expected: { domain: DOMAIN, offerId: "offer_support_session" } }).valid).toBe(
-      true,
-    );
+    expect(verifyQuote(quote, { publicKey: keys[0].x, expected: { domain: DOMAIN, offerId: "offer_support_session" } }).valid).toBe(true);
   });
 
   it("lets the owner opt an email pack into comparison and publishes its capacity through A2A", async () => {

@@ -2,24 +2,25 @@
 
 Shapes that several packages share. Change a shape here first, in its own commit.
 
-## 1. Seller key file
+## 1. Seller quote JWKS
 
-The seller hosts `https://<domain>/.well-known/xvois-keys.json` (CORS `*`, `no-store`). It is the trust
-root: a buyer trusts the seller's domain, and the seller withdraws XVOIS by removing a key.
+The seller publishes a standard [JWK Set](https://www.rfc-editor.org/rfc/rfc7517.html) at `https://[seller-domain]/.well-known/jwks.json`. Serve it over HTTPS without redirects, with CORS for the XVOIS origin and a short cache policy. Use the Ed25519 JWK fields from [RFC 8037](https://www.rfc-editor.org/rfc/rfc8037.html).
 
 ```json
 {
-  "version": 1,
-  "domain": "shop.example",
   "keys": [
-    { "keyId": "xvois-2026-12", "alg": "ed25519", "publicKey": "<raw 32 bytes, base64url>", "use": ["quote", "receipt"], "status": "active" }
+    {
+      "kid": "[quote-key-id]",
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "[32-byte-public-key-base64url]",
+      "use": "sig"
+    }
   ]
 }
 ```
 
-A verifier must reject the quote when the file cannot be read, `domain` differs from
-`quote.merchant.domain`, or the key is missing, not `active`, or not for that `use`. A key found inside a
-quote or on an XVOIS domain is never trusted. If the browser has no Ed25519, say "cannot be verified in this browser".
+Match the quote?s signing key ID to `kid`. Use the verified seller domain or the explicitly delegated XVOIS URL as the trust source, and check the quote?s seller, offer, signature and expiry. The delegated `/agents/[seller-domain]/jwks.json` endpoint responds only while delegation is active. To withdraw a key, remove it from the current set.
 
 ## 2. Offer and quote 0.2.0
 
@@ -115,7 +116,8 @@ Every seller with a valid owner approval also has its own agent. `GET /agents` l
 | --- | --- |
 | `/agents/<domain>/agent-card.json` | Agent Card. The owner can copy it to `/.well-known/agent-card.json` on the seller's domain |
 | `/agents/<domain>/a2a` | `ask` (`question`), `list_offers`, `request_quote` (`offerId`, `request?`). A plain text message is a question |
-| `/agents/<domain>/keys.json` | Public key of this seller, for `/.well-known/xvois-keys.json` on the seller's domain |
+| `/agents/<domain>/keys.json` | Downloadable JWKS for the seller to publish at `/.well-known/jwks.json` |
+| `/agents/<domain>/jwks.json` | Authoritative JWKS when the seller delegates key publication to XVOIS |
 
 `ask` returns a text part and a data part: `{ answered, sources, offerIds, seller, basis: "owner_approved" }`. The text only
 quotes approved prices and pages. `answered: false` means that no approved content clearly answers the question.

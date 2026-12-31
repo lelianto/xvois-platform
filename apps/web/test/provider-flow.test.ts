@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  DEAL_HOME_COPY,
   DEAL_HOME_FACTS,
   HOME_COPY,
   HOME_FACTS,
@@ -22,11 +21,13 @@ async function read(relative: string): Promise<string> {
 }
 
 describe("plain-language entry paths", () => {
-  it("makes one plain English promise to website owners", () => {
-    expect(HOME_COPY.promise).toMatch(/your website/);
-    expect(DEAL_HOME_COPY.promise).toMatch(/deals/);
+  it("explains what buyers and seller websites can do in plain English", () => {
+    expect(HOME_COPY.promise).toBe("Commerce for the Agentic Web");
+    expect(HOME_COPY.detail).toMatch(/find sellers with Vois/i);
+    expect(HOME_COPY.detail).toMatch(/connect a buying assistant you already run/i);
+    expect(HOME_COPY.detail).toMatch(/publish a Seller Agent for your business/i);
     const facts = [...HOME_FACTS, ...DEAL_HOME_FACTS].flatMap(({ title, detail }) => [title, detail]);
-    for (const text of [...Object.values(HOME_COPY), ...Object.values(DEAL_HOME_COPY), ...facts]) {
+    for (const text of [...Object.values(HOME_COPY), ...facts]) {
       expect(text).not.toMatch(JARGON);
       expect(text).not.toMatch(NON_ENGLISH);
     }
@@ -74,17 +75,18 @@ describe("plain-language entry paths", () => {
     expect(friendlyCompileError("SOMETHING_ELSE", "internal trace leak")).not.toContain("internal trace leak");
   });
 
-  it("puts the promise, the agent chat and the quote desk on the home page, with no search box", async () => {
+  it("puts the promise, the agent chat and one buyer entry point on the home page", async () => {
     // The page may promise deals only where they are switched on.
     expect(await read("apps/web/app/page.tsx")).toContain("<Home deals={dealsOn()}");
     const home = await read("apps/web/components/home.tsx");
-    expect(home).toContain("deals ? DEAL_HOME_COPY : HOME_COPY");
+    expect(home).toContain("const copy = HOME_COPY");
     expect(home).toContain("<AgentChat />");
-    expect(home).toContain('href="/quote-desk"');
+    expect(home).toContain("<BudgetSearchLink />");
+    expect(home).not.toContain('href="/quote-desk"');
     expect(home).not.toMatch(/search for/i);
     const layout = await read("apps/web/app/layout.tsx");
     expect(layout).toContain('localToolsEnabled() ? [] : ["/provider", "/actions"]');
-    expect(layout).toContain("<SiteHeader hidden={hidden} />");
+    expect(layout).toContain("<SiteHeader />");
     expect(layout).toContain("<SiteFooter hidden={hidden} />");
   });
 
@@ -97,11 +99,12 @@ describe("plain-language entry paths", () => {
     }
   });
 
-  it("tells people that a website without an agent has not joined, and warns before private words are sent", async () => {
+  it("labels websites outside the directory and explains search data use on the privacy page", async () => {
     const search = await read("apps/web/components/seller-search.tsx");
     expect(search).toContain("Not joined");
     expect(search).toContain("nobody confirmed them");
-    expect(search).toContain("XVOIS may send your words to a search service.");
+    const privacy = await read("apps/web/components/privacy-page.tsx");
+    expect(privacy).toContain("Parallel or Tavily can search the public web");
   });
 
   it("hides technical detail inside an expandable developer section on the provider page", async () => {

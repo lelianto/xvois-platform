@@ -11,7 +11,7 @@ type Answer = { contact: string } | null;
 
 /** Asks before the agent sends anything to a seller. The contact is typed here, so the model never sees it. */
 export function DealConsent({ request, onAnswer }: { request: DealRequest; onAnswer: (answer: Answer) => void }) {
-  const { seller, offerId, quantity, payment, example } = request;
+  const { seller, offerId, quantity, payment } = request;
   const id = useId();
   const [contact, setContact] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +25,6 @@ export function DealConsent({ request, onAnswer }: { request: DealRequest; onAns
 
   function send(event: FormEvent) {
     event.preventDefault();
-    if (example) return onAnswer({ contact: "" });
     if (looksLikeContact(contact.trim())) return onAnswer({ contact: contact.trim() });
     setError("Enter an email address or a phone number.");
     document.getElementById(`${id}-contact`)?.focus();
@@ -33,7 +32,7 @@ export function DealConsent({ request, onAnswer }: { request: DealRequest; onAns
 
   return (
     <Modal
-      title={example ? "Open the example deal?" : `Ask ${seller} for a deal?`}
+      title={`Ask ${seller} for a deal?`}
       onClose={() => onAnswer(null)}
       actions={
         <>
@@ -41,7 +40,7 @@ export function DealConsent({ request, onAnswer }: { request: DealRequest; onAns
             Not now
           </Button>
           <Button type="submit" form={`${id}-form`}>
-            {example ? "Open example" : "Send request"}
+            Send request
           </Button>
         </>
       }
@@ -56,29 +55,25 @@ export function DealConsent({ request, onAnswer }: { request: DealRequest; onAns
       </dl>
       <p>This is not an order, and you agree to nothing.</p>
       <form id={`${id}-form`} noValidate onSubmit={send}>
-        {example ? (
-          <p>Nobody is behind this seller, so nothing is sent.</p>
-        ) : (
-          <Field
-            id={`${id}-contact`}
-            label="Email or phone"
-            autoComplete="email"
-            value={contact}
-            error={error}
-            help={
-              <>
-                {seller} gets this to answer you. The model does not see it. XVOIS deletes it after 90 days.{" "}
-                <a href="/privacy" target="_blank" rel="noreferrer" className={TEXT_LINK}>
-                  Privacy
-                </a>
-              </>
-            }
-            onChange={(event) => {
-              setContact(event.target.value);
-              setError(null);
-            }}
-          />
-        )}
+        <Field
+          id={`${id}-contact`}
+          label="Email or phone"
+          autoComplete="email"
+          value={contact}
+          error={error}
+          help={
+            <>
+              {seller} gets this to answer you. The model does not see it. XVOIS deletes it after 90 days.{" "}
+              <a href="/privacy" target="_blank" rel="noreferrer" className={TEXT_LINK}>
+                Privacy
+              </a>
+            </>
+          }
+          onChange={(event) => {
+            setContact(event.target.value);
+            setError(null);
+          }}
+        />
       </form>
     </Modal>
   );

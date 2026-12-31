@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
-import { verifyQuote } from "@xvois/trust";
+import { quoteSchema, verifyQuote } from "@xvois/trust";
 import { z } from "zod";
-import { findSellerKey } from "../apps/web/lib/quote-check.js";
+import { findQuotePublicKey } from "../apps/web/lib/quote-jwks.js";
 import { compareQuoteContract } from "../apps/web/lib/server/quote-contract.js";
 
 const capture = z.object({ quote: z.unknown(), publicKey: z.string() });
@@ -14,9 +14,9 @@ try {
     console.log(JSON.stringify(result));
     process.exitCode = result.status === "match" ? 0 : result.status === "changed" ? 1 : 2;
   } else if (mode === "verify" && first && second && domain && offerId) {
-    const envelope = z.object({ quote: z.object({ signature: z.object({ keyId: z.string() }) }) }).parse(await json(first));
-    const publicKey = findSellerKey(await json(second), domain, envelope.quote.signature.keyId);
-    const verified = publicKey ? verifyQuote(await json(first), { publicKey, expected: { domain, offerId } }) : undefined;
+    const envelope = z.object({ quote: quoteSchema }).parse(await json(first));
+    const publicKey = findQuotePublicKey(await json(second), envelope.quote.signature.keyId);
+    const verified = publicKey ? verifyQuote(envelope.quote, { publicKey, expected: { domain, offerId } }) : undefined;
     console.log(JSON.stringify({ verified: verified?.valid ?? false }));
     process.exitCode = verified?.valid ? 0 : 1;
   } else {

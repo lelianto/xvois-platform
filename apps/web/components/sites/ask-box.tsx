@@ -55,6 +55,28 @@ export function AskBox(props: {
     }
   }
 
+  const questionField = (trailingAction?: ReactNode) => (
+    <Field
+      id={`${id}-question`}
+      label="Your question"
+      autoComplete="off"
+      maxLength={500}
+      value={question}
+      error={missing ? "Type a question first." : null}
+      help={props.help}
+      trailingAction={trailingAction}
+      onChange={(event) => {
+        setQuestion(event.target.value);
+        setMissing(false);
+      }}
+      action={
+        <Button type="submit" variant={props.variant} aria-disabled={busy}>
+          {busy ? "Asking" : "Ask"}
+        </Button>
+      }
+    />
+  );
+
   return (
     <div>
       <div role="log" aria-label="Questions and answers">
@@ -112,35 +134,21 @@ export function AskBox(props: {
           void ask(question);
         }}
       >
-        <Field
-          id={`${id}-question`}
-          label="Your question"
-          autoComplete="off"
-          maxLength={500}
-          value={question}
-          error={missing ? "Type a question first." : null}
-          help={props.help}
-          onChange={(event) => {
-            setQuestion(event.target.value);
-            setMissing(false);
-          }}
-          action={
-            <Button type="submit" variant={props.variant} aria-disabled={busy}>
-              {busy ? "Asking" : "Ask"}
-            </Button>
-          }
-        />
+        {props.voice ? (
+          <VoiceQuestion
+            send={props.voice}
+            disabled={busy}
+            onAnswer={({ question, answer }) => {
+              const turn = { id: nextId.current++, question, answer };
+              setTurns((previous) => [...previous, turn]);
+            }}
+          >
+            {questionField}
+          </VoiceQuestion>
+        ) : (
+          questionField()
+        )}
       </form>
-      {props.voice ? (
-        <VoiceQuestion
-          send={props.voice}
-          disabled={busy}
-          onAnswer={({ question, answer }) => {
-            const turn = { id: nextId.current++, question, answer };
-            setTurns((previous) => [...previous, turn]);
-          }}
-        />
-      ) : null}
     </div>
   );
 }
