@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@fontsource-variable/mona-sans": "^5.3.1",
-    "@fontsource/mona-sans": "^5.3.1",
+    "@fontsource/mona-sans": "^6.0.0",
     "@fontsource/poppins": "^5.3.1",
     "@simplewebauthn/browser": "^14.2.0",
     "@xvois/ai": "*",
