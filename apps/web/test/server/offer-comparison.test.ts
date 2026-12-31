@@ -4,6 +4,7 @@ import { createEd25519QuoteSigner, createOfferApproval, priceOffer, signQuote, v
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { offerComparisonPilot } from "../../lib/offer-comparison-pilot";
+import { quoteJwks } from "../../lib/quote-jwks";
 import { createOfferComparison } from "../../lib/server/offer-comparison";
 import { createTestKey } from "../seller-fixture";
 
@@ -103,7 +104,7 @@ describe("the email offer comparison pilot", () => {
       pilot: configured.slice(0, 2),
       agents: {
         actions: async (domain) => (domain === seller ? actions : undefined),
-        keys: async () => ({ keys: [{ keyId, publicKey: key.publicKey }] }),
+        keys: async (domain) => ({ domain, ...quoteJwks(keyId, key.publicKey) }),
       },
       now: () => now,
     });
@@ -140,7 +141,7 @@ describe("the email offer comparison pilot", () => {
     });
     const compare = createOfferComparison({
       pilot: configured,
-      agents: { actions, keys: async () => ({ keys: [{ keyId, publicKey: key.publicKey }] }) },
+      agents: { actions, keys: async (domain) => ({ domain, ...quoteJwks(keyId, key.publicKey) }) },
       now: () => now,
       timeoutMs: 30,
     });
@@ -169,7 +170,7 @@ describe("the email offer comparison pilot", () => {
       pilot: configured.slice(0, 2),
       agents: {
         actions: async (domain) => (domain === seller ? actions : undefined),
-        keys: async () => ({ keys: [{ keyId, publicKey: key.publicKey }] }),
+        keys: async (domain) => ({ domain, ...quoteJwks(keyId, key.publicKey) }),
       },
       now: () => clock,
     });

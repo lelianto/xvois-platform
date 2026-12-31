@@ -1,8 +1,8 @@
-/** The made-up searches on the home page. Texts, prices and timing are here, so the drawing holds none of them. */
+/** Illustration data for the search animation. The ratios size the bars and represent no listed offer. */
 
 export interface ExampleShop {
   name: string;
-  /** The whole price in dollars. */
+  /** Relative cost used by the illustration. */
   price: number;
   /** When its agent answers, in milliseconds after all of them were asked. */
   takes: number;
@@ -16,64 +16,64 @@ export interface SearchExample {
   request: string;
   /** What is searched for, as the query of a request. */
   query: string;
-  /** The budget in dollars. */
+  /** Reference limit for the relative cost bars. */
   limit: number;
   /** What the sellers are called. */
   sellers: string;
   shops: readonly [ExampleShop, ExampleShop, ExampleShop];
   compare: string;
   chosen: string;
-  offer: { id: string; title: string; quantity: number };
+  offer: string;
 }
 
 export const SEARCH_EXAMPLES: readonly SearchExample[] = [
   {
     id: "shoes",
     label: "Shoes",
-    request: "Running shoes, max $80",
+    request: "Find running shoes within my budget",
     query: "running shoes",
     limit: 80,
     sellers: "shops",
     shops: [
-      { name: "stride.example", price: 69, takes: 1_000 },
-      { name: "runhouse.example", price: 95, takes: 2_900 },
-      { name: "tempo.example", price: 78, takes: 1_900 },
+      { name: "Shop A", price: 69, takes: 1_000 },
+      { name: "Shop B", price: 95, takes: 2_900 },
+      { name: "Shop C", price: 78, takes: 1_900 },
     ],
     compare: "Compare price and stock",
-    chosen: "stride.example costs the least",
-    offer: { id: "road-runner", title: "Running shoes", quantity: 1 },
+    chosen: "Shop A fits the budget at the lowest listed price",
+    offer: "Running shoes",
   },
   {
     id: "hotel",
     label: "Hotel",
-    request: "Hotel, 3 nights, max $400",
+    request: "Find a hotel within my budget",
     query: "double room",
     limit: 400,
     sellers: "hotels",
     shops: [
-      { name: "grand.example", price: 480, takes: 1_400 },
-      { name: "hillview.example", price: 330, takes: 2_100, full: "No room" },
-      { name: "seaside.example", price: 360, takes: 3_000 },
+      { name: "Hotel A", price: 480, takes: 1_400 },
+      { name: "Hotel B", price: 330, takes: 2_100, full: "No room" },
+      { name: "Hotel C", price: 360, takes: 3_000 },
     ],
     compare: "Compare price and rooms",
-    chosen: "hillview.example has no free room",
-    offer: { id: "double-room", title: "Double room, 3 nights", quantity: 3 },
+    chosen: "Hotel B has no room available",
+    offer: "Hotel stay",
   },
   {
     id: "email",
     label: "Email",
-    request: "50,000 emails, max $30",
+    request: "Find an email service within my budget",
     query: "email sending",
     limit: 30,
     sellers: "services",
     shops: [
-      { name: "inkpost.example", price: 29, takes: 2_400 },
-      { name: "paperjet.example", price: 24, takes: 1_200 },
-      { name: "carrier.example", price: 39, takes: 3_000 },
+      { name: "Service A", price: 29, takes: 2_400 },
+      { name: "Service B", price: 24, takes: 1_200 },
+      { name: "Service C", price: 39, takes: 3_000 },
     ],
     compare: "Compare price and limits",
-    chosen: "paperjet.example costs the least",
-    offer: { id: "growth-plan", title: "50,000 emails a month", quantity: 1 },
+    chosen: "Service B fits the budget at the lowest listed price",
+    offer: "Email sending",
   },
 ];
 
@@ -90,6 +90,7 @@ export interface SearchBeat {
 }
 
 export const overBudget = ({ limit }: SearchExample, shop: ExampleShop) => shop.price > limit;
+export const shareOfBudget = (example: SearchExample, shop: ExampleShop) => `${Math.round((shop.price / example.limit) * 100)}%`;
 
 /** The cheapest shop that fits the budget and can sell now. */
 export function winnerOf(example: SearchExample): number {

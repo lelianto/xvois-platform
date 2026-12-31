@@ -17,7 +17,7 @@ export function OpenAccess() {
         {ACCESS_WAYS.map(({ title, detail }, index) => {
           const Icon = ICONS[index] ?? Bot;
           return (
-            <li key={title} className="flex gap-4 rounded-panel bg-surface p-4 shadow-panel sm:p-6">
+            <li data-home-card key={title} className="flex gap-4 rounded-panel bg-surface p-4 shadow-panel sm:p-6">
               <Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
                 <h3 className="font-medium">{title}</h3>
@@ -40,7 +40,7 @@ export function OpenAccess() {
           />
         ))}
       </svg>
-      <div className="rounded-panel bg-surface p-4 shadow-panel sm:p-8">
+      <div data-home-card className="rounded-panel bg-surface p-4 shadow-panel sm:p-8">
         <h3 className="text-heading">Your agent</h3>
         <ul className="mt-4 space-y-3">
           {ACCESS_FACTS.map((fact) => (

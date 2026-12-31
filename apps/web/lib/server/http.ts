@@ -1,16 +1,29 @@
-import { buildAgentCard, createCommerceActions, handleA2aRequest, toAgentSkills, type A2aActionSet } from "@xvois/protocol-adapters";
+import {
+  A2A_ERROR,
+  A2aRpcError,
+  buildAgentCard,
+  createCommerceActions,
+  defineA2aAction,
+  handleA2aRequest,
+  toAgentSkills,
+  type A2aActionSet,
+} from "@xvois/protocol-adapters";
 import { XvoisError, type XvoisErrorCode, XVOIS_VERSION } from "@xvois/shared";
+import { hashQuote, quoteSchema, verifyQuote } from "@xvois/trust";
 import { z } from "zod";
 import { createSellerAvailability } from "./seller-availability";
 import { createSellerAgents, type SellerAgents } from "./agents";
 import { getDeals } from "./deals";
 import { readBody } from "./body";
+import { buyerCheckoutClient, createBuyerCheckouts } from "./buyer-checkout";
+import { createCheckoutAttribution } from "./checkout-attribution";
 import { type Commerce, getCommerce } from "./commerce";
 import { platformIfReady, publicUrlFromEnv } from "./platform";
 import { type PublishedKey, publishedKey } from "./quote-desk";
 import { countResult } from "./results";
 import { clientAddress, createRateLimit } from "./rate-limit";
 import { getSellers } from "./sellers";
+import { configuredCheckoutPartners } from "./ucp-checkout";
 import { logError } from "./log";
 
 export interface CommerceHttp {
@@ -24,7 +37,7 @@ export interface CommerceHttp {
   agents: {
     list(request: Request): Promise<Response>;
     card(request: Request, domain: string): Promise<Response>;
-    keys(request: Request, domain: string): Promise<Response>;
+    keys(request: Request, domain: string, delegatedOnly?: boolean): Promise<Response>;
     a2a(request: Request, domain: string): Promise<Response>;
   };
 }
@@ -38,6 +51,9 @@ export interface CommerceHttpOptions {
   now?: () => number;
   /** Receives problems that the caller only sees as "Something went wrong". */
   onError?: (error: unknown) => void;
+  buyerCheckout?: ReturnType<typeof createBuyerCheckouts>;
+  buyerCheckoutClients?: string;
+  buyerCheckoutStatus?: ReturnType<typeof createCheckoutAttribution>["buyerStatus"];
 }
 
 const HEADERS = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
@@ -101,6 +117,94 @@ export function createCommerceHttp(options: CommerceHttpOptions): CommerceHttp {
     findBuyer: async () => undefined,
     orders: { place: noOrders, get: noOrders, act: noOrders },
   });
+  const checkout = options.buyerCheckout;
+  if (checkout && options.buyerCheckoutClients) {
+    actions.push(
+      defineA2aAction({
+        id: "prepare_checkout",
+        name: "Request a checkout approval link",
+        description: "For registered Buyer Agents. Returns a link where the buyer signs in and approves the exact seller quote.",
+        tags: ["commerce", "checkout"],
+        input: z.strictObject({ seller: z.string().max(253), quote: quoteSchema }),
+        async run({ seller, quote }, call) {
+          const buyerAgent = buyerCheckoutClient(options.buyerCheckoutClients, call.header("Authorization"), seller);
+          if (!buyerAgent)
+            throw new A2aRpcError(
+              A2A_ERROR.invalidParams,
+              "This buyer agent is not authorized for the seller.",
+              "BUYER_AUTH_REQUIRED",
+              401,
+            );
+          const partners = configuredCheckoutPartners();
+          const partner = Object.hasOwn(partners, seller) ? partners[seller] : undefined;
+          const file = partner && !partner.sandbox ? await agents.keys(seller) : undefined;
+          const key = file?.keys.find(({ kid }) => kid === quote.signature.keyId);
+          const publicKey =
+            key && file && (file.verification === "xvois" ? key.x : await (options.readKey ?? publishedKey)(seller, key.kid));
+          if (
+            !publicKey ||
+            !partner ||
+            !verifyQuote(quote, {
+              publicKey,
+              now: new Date(options.now?.() ?? Date.now()),
+              expected: { domain: seller, offerId: partner.offer },
+            }).valid
+          )
+            throw new A2aRpcError(
+              A2A_ERROR.invalidParams,
+              "An active signed quote for a connected seller is required.",
+              "CHECKOUT_QUOTE_INVALID",
+            );
+          const intent = await checkout.prepare(
+            {
+              buyerAgent: buyerAgent.id,
+              independent: buyerAgent.independent,
+              seller,
+              messageId: call.messageId,
+              quoteHash: hashQuote(quote),
+            },
+            quote.validUntil,
+            quote,
+          );
+          if (!intent)
+            throw new A2aRpcError(A2A_ERROR.invalidParams, "This messageId was already used with another quote.", "MESSAGE_ID_REUSED");
+          return {
+            data: {
+              approvalId: intent.id,
+              approvalUrl: `${options.siteUrl}/checkout/approve?id=${intent.id}`,
+              expiresAt: intent.expiresAt,
+            },
+          };
+        },
+      }),
+    );
+    const buyerStatus = options.buyerCheckoutStatus;
+    if (buyerStatus)
+      actions.push(
+        defineA2aAction({
+          id: "get_checkout_status",
+          name: "Read checkout status",
+          description: "Read a checkout started by this registered Buyer Agent.",
+          tags: ["commerce", "checkout"],
+          input: z.strictObject({ seller: z.string().max(253), approvalId: z.uuid() }),
+          async run({ seller, approvalId }, call) {
+            const buyerAgent = buyerCheckoutClient(options.buyerCheckoutClients, call.header("Authorization"), seller);
+            if (!buyerAgent)
+              throw new A2aRpcError(
+                A2A_ERROR.invalidParams,
+                "This buyer agent is not authorized for the seller.",
+                "BUYER_AUTH_REQUIRED",
+                401,
+              );
+            const status = await buyerStatus(seller, approvalId, buyerAgent.id);
+            if (status) return { data: status };
+            const intent = await checkout.read(approvalId);
+            if (intent?.buyerAgent === buyerAgent.id && intent.seller === seller) return { data: { status: "awaiting_approval" } };
+            throw new A2aRpcError(A2A_ERROR.invalidParams, "This approval link is unknown or expired.", "APPROVAL_NOT_FOUND");
+          },
+        }),
+      );
+  }
 
   function slowDown(request: Request): Response | undefined {
     const wait = limit(clientAddress(request.headers));
@@ -137,12 +241,12 @@ export function createCommerceHttp(options: CommerceHttpOptions): CommerceHttp {
 
   const noAgent = () => refuse("NOT_FOUND", "XVOIS has no live agent for this domain.");
 
-  async function show(request: Request, read: () => Promise<object | undefined>): Promise<Response> {
+  async function show(request: Request, read: () => Promise<object | undefined>, headers: HeadersInit = HEADERS): Promise<Response> {
     const slowed = slowDown(request);
     if (slowed) return slowed;
     try {
       const found = await read();
-      return found ? Response.json(found, { headers: HEADERS }) : noAgent();
+      return found ? Response.json(found, { headers }) : noAgent();
     } catch (error) {
       return serverProblem(error);
     }
@@ -165,20 +269,30 @@ export function createCommerceHttp(options: CommerceHttpOptions): CommerceHttp {
     quote: (request) => answer(request, quoteBody, async (body) => ({ quote: await commerce.requestQuote(body, sourceOf(request)) })),
     quoteKey: (request) =>
       show(request, async () => {
-        const file = await agents.keys(new URL(request.url).searchParams.get("seller") ?? "");
-        const [key] = (file?.keys ?? []) as Array<{ keyId: string; publicKey: string }>;
+        const domain = new URL(request.url).searchParams.get("seller") ?? "";
+        const file = await agents.keys(domain);
+        const [key] = file?.keys ?? [];
         if (!file || !key) return undefined;
         // The owner let XVOIS publish this key. Any other key counts only when the seller's own website lists it.
-        if (file.verification === "xvois") return { keyId: key.keyId, from: "xvois", publicKey: key.publicKey };
-        const publicKey = await (options.readKey ?? publishedKey)(String(file.domain), key.keyId);
-        return { keyId: key.keyId, from: "seller", ...(publicKey ? { publicKey } : { missing: publicKey === false }) };
+        if (file.verification === "xvois") return { keyId: key.kid, from: "xvois", publicKey: key.x };
+        const publicKey = await (options.readKey ?? publishedKey)(file.domain, key.kid);
+        return { keyId: key.kid, from: "seller", ...(publicKey ? { publicKey } : { missing: publicKey === false }) };
       }),
     agree: (request) => answer(request, agreeBody, (body) => commerce.agree(body)),
     a2a: async (request) => slowDown(request) ?? (await answerA2a(request, { actions, ...tasks })),
     agents: {
       list: (request) => show(request, async () => ({ agents: await agents.list() })),
       card: (request, domain) => show(request, () => agents.card(domain)),
-      keys: (request, domain) => show(request, () => agents.keys(domain)),
+      keys: (request, domain, delegatedOnly) =>
+        show(
+          request,
+          async () => {
+            const file = await agents.keys(domain);
+            if (!file || (delegatedOnly && file.verification !== "xvois")) return undefined;
+            return { keys: file.keys };
+          },
+          { ...HEADERS, "Content-Type": "application/jwk-set+json" },
+        ),
       async a2a(request, domain) {
         const slowed = slowDown(request);
         if (slowed) return slowed;
@@ -229,6 +343,16 @@ export function getCommerceHttp(): CommerceHttp {
   // A test server names its own address, so the cards it shows point to itself.
   const siteUrl = publicUrlFromEnv();
   const commerce = getCommerce();
-  shared = createCommerceHttp({ commerce, agents: getSellerAgents(), siteUrl });
+  const platform = process.env.XVOIS_BUYER_CHECKOUT_CLIENTS ? platformIfReady() : undefined;
+  shared = createCommerceHttp({
+    commerce,
+    agents: getSellerAgents(),
+    siteUrl,
+    ...(platform && {
+      buyerCheckout: createBuyerCheckouts(platform.store),
+      buyerCheckoutClients: process.env.XVOIS_BUYER_CHECKOUT_CLIENTS,
+      buyerCheckoutStatus: createCheckoutAttribution(platform.store).buyerStatus,
+    }),
+  });
   return shared;
 }

@@ -21,6 +21,7 @@ import { createStoreFromEnv, type Store } from "@xvois/store";
 import { createGuardedFetchPage, createGuardedFetchText, createTxtLookup, SiteClaims } from "@xvois/trust";
 import { agentModelFromEnv } from "./agent-model";
 import { type Api, createApi } from "./api";
+import { createCheckoutAttribution } from "./checkout-attribution";
 import { logError } from "./log";
 import { createSitePictures, type SitePictures } from "./site-picture";
 import { createSitesFromEnv } from "./sites";
@@ -34,7 +35,7 @@ export interface Platform {
   api: Api;
   sessions: SessionReader;
   mailer: Mailer;
-  /** For the routes of sign-in. Deleting an account also ends its grants and removes its sites. */
+  /** For the routes of sign-in. Deleting an account also ends its grants, removes its sites and unlinks its purchases. */
   signIn: SignIn;
   agentTokens: AgentTokenReader;
   /** Grants of agents. `revokeAll` ends those of one account, and `removeExpired` is for the daily job. */
@@ -79,6 +80,7 @@ export function createPlatform(env: NodeJS.ProcessEnv): Platform {
   const onDelete = [
     async (accountId: string) => void (await delegation.revokeAll(accountId)),
     (accountId: string) => siteTools.removeAccountSites(accountId),
+    (accountId: string) => createCheckoutAttribution(store).forgetBuyer(accountId),
   ];
   const signIn = createSignIn({ env, publicUrl, store, accounts, sessions, mailer, onDelete });
   return {

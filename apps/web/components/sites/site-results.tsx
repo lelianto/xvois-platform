@@ -3,6 +3,7 @@
 import type { ResultCounts, SiteResults as Results } from "@xvois/onboarding/contract";
 import { type ReactNode, useEffect, useState } from "react";
 import { getResults } from "@/lib/sites-client";
+import { UCP_GUIDE } from "@/lib/site-nav";
 
 /** What cannot be known for one of the two is said in words, because a zero would be wrong. */
 const ROWS: ReadonlyArray<{ kind: keyof ResultCounts; label: string; page?: string; agent?: string }> = [
@@ -62,11 +63,35 @@ export function ResultsSummary({ results }: { results: LoadedResults }) {
   );
 }
 
+function CheckoutResults({ checkout }: { checkout: NonNullable<Results["checkout"]> }) {
+  const status = { connected: "Connected to Vois", sandbox: "Sandbox connection", setup_required: "Setup required" };
+  return (
+    <section aria-label="Checkout" className="mb-6 rounded-panel border p-4">
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <dt className="text-muted">Seller checkout</dt>
+          <dd>{status[checkout.status]}</dd>
+        </div>
+        <div>
+          <dt className="text-muted">Verified orders from agents</dt>
+          <dd className="tabular-nums">{checkout.verifiedOrders.toLocaleString("en-US")}</dd>
+        </div>
+      </dl>
+      {checkout.status === "setup_required" && (
+        <a href={UCP_GUIDE.href} className="mt-3 inline-block underline">
+          Connect seller checkout
+        </a>
+      )}
+    </section>
+  );
+}
+
 /** `share` leads to the addresses of the agent. It shows while there is nothing to count. */
 export function SiteResults({ results, share }: { results: LoadedResults; share?: ReactNode }) {
   const text = sentence(results);
   return (
     <>
+      {results && results !== "failed" && results.checkout ? <CheckoutResults checkout={results.checkout} /> : null}
       {text || !results || results === "failed" ? (
         <>
           <p>{text}</p>

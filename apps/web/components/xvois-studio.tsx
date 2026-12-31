@@ -47,8 +47,6 @@ interface CompileResult {
   adapters: Array<{ adapter: string; url: string; status: string; detail: string; findings: number }>;
 }
 
-const EXAMPLE_URLS = ["https://example.com"];
-
 type StageState = "idle" | "current" | "done";
 
 function adapterTone(status: string): Tone {
@@ -364,7 +362,7 @@ export function XvoisStudio() {
     <>
       <ToolPage
         title="Set up a site"
-        lead="Enter your website address. We show which services AI agents can use now, and which ones need your approval first."
+        lead="Check your public website and review which capabilities an AI agent can use and which ones still need approval."
       >
         <form onSubmit={handleSubmit} noValidate className="mx-auto mt-8 max-w-measure space-y-4">
           <Field
@@ -375,7 +373,6 @@ export function XvoisStudio() {
             autoComplete="url"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="https://example.com"
             value={url}
             disabled={pending}
             error={urlError}
@@ -390,25 +387,6 @@ export function XvoisStudio() {
               </Button>
             }
           />
-
-          {result || pending ? null : (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-note text-muted">Try an example:</span>
-              {EXAMPLE_URLS.map((example) => (
-                <Button
-                  key={example}
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setUrl(example);
-                    if (urlError) setUrlError(null);
-                  }}
-                >
-                  {new URL(example).host}
-                </Button>
-              ))}
-            </div>
-          )}
 
           <Button
             variant="ghost"

@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 /** One step on the line. The marker fills when the step is done, and the line grows to the next one. */
 export function StoryStep({ number, done, children }: { number: number; done: number; children: ReactNode }) {
   return (
-    <li className="group relative flex gap-4 pb-8 last:pb-0">
+    <li data-home-card className="group relative flex gap-4 pb-8 last:pb-0">
       <span aria-hidden="true" className="absolute top-8 bottom-0 left-4 w-px bg-line group-last:hidden">
         <span
           className={cn(

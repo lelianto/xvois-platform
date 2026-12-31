@@ -1,3 +1,4 @@
+import { isDirectlyPriced } from "@xvois/compiler";
 import { describeOffer } from "@xvois/runtime";
 import { cache } from "react";
 import type { PublicAgent } from "@/components/sites/agent-view";
@@ -56,10 +57,10 @@ export const findAgent = cache(async (param: string): Promise<PublicAgent | unde
       id: offer.id,
       title: offer.title,
       description: offerDescription(offer),
-      demoCheckout: offer.price.priceType === "fixed",
       // The same words as in the answers of the agent, without the title in front.
       price: describeOffer(offer).slice(offer.title.length + 2),
       buyUrl: buyLinks?.offers[offer.id],
+      quotable: isDirectlyPriced(offer),
       ...(offer.source.adapter === "owner" ? {} : { sourceUrl: offer.source.url, ownerNote: ownerNotes[offer.id] }),
     })),
     // Every price with an address of its own has its own button.

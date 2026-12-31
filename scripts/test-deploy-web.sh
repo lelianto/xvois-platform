@@ -69,6 +69,10 @@ rendered="$(candidate false)"
 }
 [[ "$rendered" != *TAVILY* ]]
 [[ "$rendered" != *XVOIS_VOICE_PROJECT* ]]
+[[ "$rendered" != *XVOIS_UCP_* ]]
+rendered="$(XVOIS_UCP_PARTNERS_SECRET=ucp-staging XVOIS_UCP_PROFILE_ORIGIN=https://staging.example XVOIS_UCP_ALLOW_SANDBOX=true candidate false)"
+[[ "$rendered" == *"XVOIS_UCP_PARTNERS=ucp-staging:latest"* ]]
+[[ "$rendered" == *"XVOIS_UCP_PROFILE_ORIGIN=https://staging.example"* && "$rendered" == *"XVOIS_UCP_ALLOW_SANDBOX=true"* ]]
 rendered="$(XVOIS_WEB_SEARCH=true candidate false)"
 [[ "$rendered" == *"XVOIS_WEB_SEARCH=true"* && "$rendered" == *"TAVILY_API_KEY=xvois-tavily-api-key:latest"* ]]
 

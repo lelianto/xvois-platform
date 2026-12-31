@@ -2,14 +2,16 @@ import type { GuardedRequestOptions } from "@xvois/shared";
 import { expect, it } from "vitest";
 import { createKeyCheck, quoteSellers } from "../../lib/server/quote-desk.js";
 import type { Seller } from "../../lib/server/sellers.js";
-import { keyFile, TEST_KEY_ID } from "../seller-fixture.js";
+import { createTestKey, keyFile, TEST_KEY_ID } from "../seller-fixture.js";
 
-function setup(answer: () => { status?: number; body?: unknown; headers?: Record<string, string> }) {
+const { publicKey } = createTestKey();
+
+function setup(answer: (url: string) => { status?: number; body?: unknown; headers?: Record<string, string> }) {
   const state = { now: 0, calls: 0, origin: undefined as string | undefined };
   const fetchImpl = (async (url: string, init: { headers: Record<string, string> }) => {
     state.calls += 1;
     state.origin = init.headers.origin;
-    const { status = 200, body = keyFile("key"), headers = { "access-control-allow-origin": "*" } } = answer();
+    const { status = 200, body = keyFile(publicKey), headers = { "access-control-allow-origin": "*" } } = answer(url);
     return { url, status, headers: new Headers(headers), text: async () => JSON.stringify(body) };
   }) as GuardedRequestOptions["fetchImpl"];
   const check = createKeyCheck({
@@ -25,7 +27,20 @@ it("sees a key file the way a browser does", async () => {
   expect(await setup(() => ({ headers: {} })).ask()).toBe(false);
   expect(await setup(() => ({ status: 404 })).ask()).toBe(false);
   expect(await setup(() => ({ status: 301 })).ask()).toBe(false);
-  expect(await setup(() => ({ body: keyFile("key", { keyId: "other" }) })).ask()).toBe(false);
+  expect(await setup(() => ({ body: keyFile(publicKey, { kid: "other" }) })).ask()).toBe(false);
+});
+
+it("uses an active legacy key from the seller only when its JWKS returns 404", async () => {
+  const legacy = {
+    domain: "acmemail.example",
+    keys: [{ keyId: TEST_KEY_ID, publicKey, alg: "ed25519", status: "active", use: ["quote"] }],
+  };
+  const missing = setup((url) => (url.endsWith("/jwks.json") ? { status: 404 } : { body: legacy }));
+  expect(await missing.ask()).toBe(true);
+  expect(missing.state.calls).toBe(2);
+  const withdrawn = setup((url) => ({ body: url.endsWith("/jwks.json") ? { keys: [] } : legacy }));
+  expect(await withdrawn.ask()).toBe(false);
+  expect(withdrawn.state.calls).toBe(1);
 });
 
 it("asks as a page of this site, and accepts only an answer that this site may read", async () => {

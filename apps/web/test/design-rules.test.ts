@@ -57,12 +57,7 @@ describe("web design rules", () => {
   });
 
   it("finds the files by itself", () => {
-    for (const file of [
-      "app/page.tsx",
-      "app/demo/payment/page.tsx",
-      "components/demo-checkout.tsx",
-      "components/sites/voice-question.tsx",
-    ]) {
+    for (const file of ["app/page.tsx", "components/sites/voice-question.tsx"]) {
       expect(WEB_FILES).toContain(`apps/web/${file}`);
     }
   });

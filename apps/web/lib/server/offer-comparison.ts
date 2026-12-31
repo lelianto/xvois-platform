@@ -4,6 +4,7 @@ import { hashQuoteRequest, offerFingerprint, quoteSchema, verifyQuote } from "@x
 import { z } from "zod";
 import { emailPackCondition, type ComparedOffer, type OfferComparisonRequest, type OfferComparisonResult } from "../offer-comparison";
 import type { OfferComparisonPilot as Pilot } from "../offer-comparison-pilot";
+import { delegatedJwksPath, findQuotePublicKey, sellerJwksUrl } from "../quote-jwks";
 import type { SellerAgents } from "./agents";
 import { comparisonPeer } from "./comparison-peer";
 
@@ -17,7 +18,7 @@ export const comparisonRequest = z.strictObject({
 const catalog = z.object({ offers: z.array(offerSchema) });
 const signingKeys = z.object({
   verification: z.literal("xvois").optional(),
-  keys: z.array(z.object({ keyId: z.string(), publicKey: z.string() })),
+  keys: z.array(z.unknown()),
 });
 
 type Outcome = { status: "checked" | "timedOut" | "unavailable"; offers: ComparedOffer[] };
@@ -76,14 +77,14 @@ export function createOfferComparison({
     });
     if (preliminary.length === 0) return { status: "checked", offers: [] };
     signal.throwIfAborted();
-    const { keys, verification } = signingKeys.parse(await peer.keys());
-    const keyUrl = verification === "xvois" ? `/agents/${seller.domain}/keys.json` : `https://${seller.domain}/.well-known/xvois-keys.json`;
+    const keySet = signingKeys.parse(await peer.keys());
+    const keyUrl = keySet.verification === "xvois" ? delegatedJwksPath(seller.domain) : sellerJwksUrl(seller.domain);
     const quotes = await Promise.allSettled(
       preliminary.map(async ({ offer, packs, includedEmails }) => {
         signal.throwIfAborted();
         const args = { quantity: packs };
         const body = z.object({ quote: quoteSchema }).parse(await peer.quote({ offerId: offer.id, request: args }));
-        const publicKey = keys.find(({ keyId }) => keyId === body.quote.signature.keyId)?.publicKey;
+        const publicKey = findQuotePublicKey(keySet, body.quote.signature.keyId);
         const checked =
           publicKey &&
           verifyQuote(body.quote, {

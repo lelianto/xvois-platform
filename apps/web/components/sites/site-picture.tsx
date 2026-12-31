@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { siteApi } from "@/lib/sites-client";
 import { cn } from "@/lib/utils";
@@ -23,12 +24,13 @@ export function SitePicture({ domain, name }: { domain: string; name: string }) 
         </span>
       </span>
       {failed ? null : (
-        // biome-ignore lint/performance/noImgElement: the picture is for this owner only, and the optimizer has no session.
-        <img
+        // The owner-only route needs the browser session, which the image optimizer cannot forward.
+        <Image
           src={siteApi(domain, "/picture")}
           alt=""
+          fill
+          unoptimized
           loading="lazy"
-          decoding="async"
           onError={() => setFailed(true)}
           onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
             const ratio = naturalWidth / naturalHeight;

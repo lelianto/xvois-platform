@@ -130,6 +130,10 @@
   --color-danger-tint: var(--danger-tint);
 }
 
+@utility pb-safe-area {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
 @layer base {
   * {
     border-color: var(--line);
@@ -189,7 +193,7 @@
   }
 
   /* The page behind a full screen stays where it is. */
-  html:has(.screen[open]) {
+  html:has(.screen[open], [data-vois-expanded="true"], [data-vois-workspace]) {
     overflow: hidden;
     scrollbar-gutter: auto;
   }

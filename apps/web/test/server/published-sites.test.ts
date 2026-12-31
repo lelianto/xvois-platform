@@ -40,8 +40,8 @@ describe("an agent from the store", () => {
     expect((await w.agents.card(SHOP))?.skills.map(({ id }) => id)).toContain("request_quote");
     const [offer] = await w.commerce.listOffers({ seller: SHOP });
     const quote = await w.commerce.requestQuote({ seller: SHOP, offerId: offer?.id ?? "" });
-    const keys = (await w.agents.keys(SHOP)) as { keys: Array<{ publicKey: string }> };
-    const publicKey = keys.keys[0]?.publicKey ?? "";
+    const keys = (await w.agents.keys(SHOP)) as { keys: Array<{ x: string }> };
+    const publicKey = keys.keys[0]?.x ?? "";
     expect(verifyQuote(quote, { now: new Date(w.clock.now), publicKey, expected: { domain: SHOP } })).toMatchObject({ valid: true });
     expect(quote).toMatchObject({ totals: { total: { amount: 8_000, currency: "USD" } } });
   });
@@ -68,11 +68,16 @@ describe("an agent from the store", () => {
     const site = await w.service.get(person(), SHOP);
     const regular = await w.agents.keys(SHOP);
     expect(regular).not.toHaveProperty("verification");
+    const delegated = () => w.http.agents.keys(new Request(`https://xvois.com/agents/${SHOP}/jwks.json`), SHOP, true);
+    expect((await delegated()).status).toBe(404);
     const approved = everything(site);
     await w.service.approve(person(), SHOP, { ...approved, hostedQuoteKey: true });
     const hosted = await w.agents.keys(SHOP);
-    expect(hosted).toMatchObject({ domain: SHOP, verification: "xvois" });
+    expect(hosted).toMatchObject({ verification: "xvois" });
     expect(hosted?.keys).not.toEqual(regular?.keys);
+    const published = await delegated();
+    expect(published.headers.get("content-type")).toBe("application/jwk-set+json");
+    expect(await published.json()).toEqual({ keys: hosted?.keys });
     const quote = await w.commerce.requestQuote({ seller: SHOP, offerId: site.offers[0]?.id ?? "" });
     const acceptance = await acceptQuote(quote, null);
     await w.service.approve(person(), SHOP, approved);
@@ -85,6 +90,7 @@ describe("an agent from the store", () => {
     });
     await w.service.approve(person(), SHOP, { ...approved, hostedQuoteKey: false });
     expect(await w.agents.keys(SHOP)).toEqual(regular);
+    expect((await delegated()).status).toBe(404);
     await expect(w.commerce.agree({ quote, ...acceptance })).rejects.toMatchObject({ code: "QUOTE_SIGNATURE_INVALID" });
     await w.service.approve(person(), SHOP, { ...approved, hostedQuoteKey: true });
     expect((await w.agents.keys(SHOP))?.keys).not.toEqual(hosted?.keys);
@@ -192,7 +198,7 @@ describe("an agent from the store", () => {
     const w = setup();
     await w.goLive();
     const before = await w.agents.keys(SHOP);
-    expect(before).toMatchObject({ keys: [{ keyId: deriveSellerKey(MASTER_KEY, SHOP).keyId }] });
+    expect(before).toMatchObject({ keys: [{ kid: deriveSellerKey(MASTER_KEY, SHOP).keyId }] });
     await w.goLive("bob");
     expect(await w.agents.keys(SHOP)).not.toEqual(before);
   });

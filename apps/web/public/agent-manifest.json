@@ -8,15 +8,15 @@
       "name": "xvois_com",
       "front_man": "xvois_com_assistant",
       "hocon": "xvois_com.network.json",
-      "description": "Ask about XVOIS using its published services, prices, and available actions.",
+      "description": "Ask about Vois, discover published seller agents, and find out how to request and verify a signed quote.",
       "tags": [
         "agentified-website",
         "xvois"
       ],
       "sample_queries": [
-        "What does XVOIS offer?",
-        "What does it cost?",
-        "Which prices need a custom quote?"
+        "How do I search with a budget in Vois?",
+        "Which sellers have published agents?",
+        "How can I verify a seller’s quote?"
       ]
     }
   ],

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ToolPage } from "@/components/tool-page";
 import { buttonVariants } from "@/components/ui/button";
-import { searchPath, siteAddress } from "@/lib/seller-search";
+import { searchPath, siteAddress, VOIS_CHAT_PATH } from "@/lib/seller-search";
 
 /** An address of an agent that is not here. The website itself can still exist, so this leads on to it. */
 export default function NoAgent() {
@@ -26,7 +26,7 @@ export default function NoAgent() {
       }
     >
       <div className="mt-8 text-center">
-        <Link href={host ? searchPath(host) : "/search"} className={buttonVariants()}>
+        <Link href={host ? searchPath(host) : VOIS_CHAT_PATH} className={buttonVariants()}>
           {host ? "See the website" : "Find a seller"}
         </Link>
       </div>

@@ -1,11 +1,12 @@
 /**
  * Walks through the live site in Chrome the way a visitor does, with a live seller that you name: signed quote, key of the
- * seller, forgery, spending limit, agreement, and the same quote over A2A. Nothing is faked and nothing is ordered.
+ * seller, spending limit, agreement, and the same quote over A2A. Nothing is faked and nothing is ordered.
  *
  *   npx tsx scripts/check_live.ts SELLER_DOMAIN [address] [runs]
  */
 import { chromium } from "playwright-core";
 import { readSellerKey } from "../apps/web/lib/quote-check.js";
+import { sellerJwksUrl } from "../apps/web/lib/quote-jwks.js";
 import { quoteSchema, verifyQuote } from "../packages/trust/src/index.js";
 
 async function readJson(url: string): Promise<Record<string, unknown>> {
@@ -30,11 +31,6 @@ async function visit(address: string, seller: string, offerId: string): Promise<
     await page.goto(`${address}/agents/${seller}/quote`);
     await page.getByTestId(`offer-${offerId}`).click();
     await page.getByTestId("get-quote").click();
-    await status("Verified");
-    await page.getByText("Try to break it").click();
-    await page.getByTestId("tamper").click();
-    await status("Invalid");
-    await page.getByTestId("tamper").click();
     await status("Verified");
     await page.getByLabel(/Spending limit/).fill("1");
     await page.getByTestId("agree").click();
@@ -75,7 +71,10 @@ async function askOverA2a(address: string, seller: string, offerId: string): Pro
   const quote = quoteSchema.parse((await sendA2a(address, { action: "request_quote", seller, offerId })).quote);
   const { keyId } = quote.signature;
   // A seller publishes the key on its own domain, or lets XVOIS publish it.
-  const publicKey = await readSellerKey(seller, keyId).catch(() =>
+  const jwks = await fetch(sellerJwksUrl(seller), { redirect: "manual" });
+  await jwks.body?.cancel();
+  const mode = jwks.status === 404 ? "seller-legacy" : "seller";
+  const publicKey = await readSellerKey(seller, keyId, { mode }).catch(() =>
     readSellerKey(seller, keyId, { mode: "xvois", fetchImpl: (path, init) => fetch(new URL(String(path), address), init) }),
   );
   const check = verifyQuote(quote, { publicKey, expected: { domain: seller, offerId } });
@@ -99,7 +98,7 @@ async function main(): Promise<void> {
     ".well-known/ai-catalog.json",
     ".well-known/api-catalog",
     ".well-known/mcp/server-card.json",
-    ".well-known/xvois-keys.json",
+    ".well-known/jwks.json",
   ]) {
     await readJson(`${address}/${file}`);
   }

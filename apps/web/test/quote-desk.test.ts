@@ -29,7 +29,7 @@ describe("quote desk rows", () => {
 
 describe("public key files", () => {
   it("publishes the same key for xvois.com that deploys use", async () => {
-    expect(await read("apps/web/public/.well-known/xvois-keys.json")).toEqual(await read("deploy/keys/xvois.com.json"));
+    expect(await read("apps/web/public/.well-known/jwks.json")).toEqual(await read("deploy/keys/xvois.com.json"));
   });
 
   it("keeps demo secrets and stored prices out of the page", async () => {

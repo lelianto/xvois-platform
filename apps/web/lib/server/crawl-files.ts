@@ -1,8 +1,20 @@
 import type { MetadataRoute } from "next";
+import { BUYER_SETUP, SELLER_SETUP, UCP_GUIDE } from "../site-nav";
 import { logError } from "./log";
 
 /** Pages that anybody may open. Pages of an account are left out. */
-const FIXED = ["/", "/search", "/quote-desk", "/sites/new", "/developers", "/demo/deal", "/privacy"];
+const FIXED = [
+  "/",
+  "/vois",
+  "/agents",
+  "/quote-desk",
+  "/sites/new",
+  "/developers",
+  BUYER_SETUP.href,
+  SELLER_SETUP.href,
+  UCP_GUIDE.href,
+  "/privacy",
+];
 /** Nothing here for search engines or assistants. `/a2a` and `/mcp` stay open, because assistants call them. */
 const CLOSED = ["/api/", "/oauth/", "/account", "/actions"];
 

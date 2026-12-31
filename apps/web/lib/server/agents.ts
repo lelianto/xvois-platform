@@ -10,6 +10,7 @@ import {
   type SellerDeals,
 } from "@xvois/protocol-adapters";
 import { XVOIS_VERSION, XvoisError } from "@xvois/shared";
+import { quoteJwks } from "../quote-jwks";
 import type { Commerce } from "./commerce";
 import { logError } from "./log";
 import { clientAddress } from "./rate-limit";
@@ -35,8 +36,8 @@ export interface SellerAgents {
   /** `source` says who asks, for the owner's numbers. */
   actions(domain: string, source?: ResultSource): Promise<A2aActionSet | undefined>;
   ask(domain: string, question: string, offerId?: string): Promise<Answer | undefined>;
-  /** The key file that the owner puts on the seller's own domain. */
-  keys(domain: string): Promise<Record<string, unknown> | undefined>;
+  /** The publication policy and the public JWK Set for the seller's signing key. */
+  keys(domain: string): Promise<({ domain: string; verification?: "xvois" } & ReturnType<typeof quoteJwks>) | undefined>;
   comparison(domain: string): Promise<Array<{ offerId: string; description: string; emailsPerPack: number; maxPacks: number }>>;
 }
 
@@ -213,10 +214,9 @@ export function createSellerAgents(options: {
       if (!seller?.key || seller.quotesPaused) return undefined;
       const { privateKey, keyId } = seller.key;
       return {
-        version: 1,
         domain: seller.domain,
+        ...quoteJwks(keyId, publicKeyOf(privateKey)),
         ...(seller.hostedQuoteKey ? { verification: "xvois" } : {}),
-        keys: [{ keyId, alg: "ed25519", publicKey: publicKeyOf(privateKey), use: ["quote", "receipt"], status: "active" }],
       };
     },
   };

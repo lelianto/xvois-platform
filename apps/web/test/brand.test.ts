@@ -58,7 +58,7 @@ describe("site navigation", () => {
 
   it("drops hidden pages, so a page that is switched off is never linked", () => {
     const hrefs = visibleNav([...HEADER_NAV, ...footer], ["/provider", "/actions"]).map((item) => item.href);
-    expect(hrefs).toContain("/quote-desk");
+    expect(hrefs).toContain("/agents");
     expect(hrefs).not.toContain("/provider");
     expect(hrefs).not.toContain("/actions");
   });

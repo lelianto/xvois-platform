@@ -1,5 +1,8 @@
 # System overview
 
+The [Agent-to-Agent Commerce Infrastructure decision](../decisions/ADR-010-agent-commerce-infrastructure.md) defines the
+product architecture and rollout. The [seller checkout guide](../integrations/ucp-sellers.md) covers the UCP pilot.
+
 ## Implemented
 
 - `@xvois/shared`: typed `XvoisError`, URL policy (`assertUrlAllowed`, `isBlockedIp`), secret redaction, and the

@@ -38,26 +38,25 @@ describe("the seller key", () => {
   it("comes from the seller's own domain, without cookies or redirects", async () => {
     const { urls, fetchImpl } = serve(keyFile(key.publicKey));
     expect(await readSellerKey("acmemail.example", TEST_KEY_ID, { fetchImpl })).toBe(key.publicKey);
-    expect(urls).toEqual(["https://acmemail.example/.well-known/xvois-keys.json omit error"]);
+    expect(urls).toEqual(["https://acmemail.example/.well-known/jwks.json omit error"]);
   });
 
   it("uses the platform key only with seller delegation", async () => {
-    const hosted = serve({ ...keyFile(key.publicKey), verification: "xvois" });
+    const hosted = serve(keyFile(key.publicKey));
     expect(await readSellerKey("acmemail.example", TEST_KEY_ID, { ...hosted, mode: "xvois" })).toBe(key.publicKey);
-    expect(hosted.urls).toEqual(["/agents/acmemail.example/keys.json omit error"]);
-    await expect(readSellerKey("acmemail.example", TEST_KEY_ID, { ...serve(keyFile(key.publicKey)), mode: "xvois" })).rejects.toMatchObject(
-      {
-        code: "SELLER_KEY_REFUSED",
-      },
-    );
+    expect(hosted.urls).toEqual(["/agents/acmemail.example/jwks.json omit error"]);
+    const missing = serve({}, 404);
+    await expect(readSellerKey("acmemail.example", TEST_KEY_ID, { ...missing, mode: "xvois" })).rejects.toMatchObject({
+      code: "SELLER_KEY_UNAVAILABLE",
+    });
+    expect(missing.urls).toEqual(["/agents/acmemail.example/jwks.json omit error"]);
   });
 
   it.each([
-    ["a withdrawn key", keyFile(key.publicKey, { status: "revoked" }), "SELLER_KEY_REFUSED"],
-    ["a key for something else", keyFile(key.publicKey, { use: ["receipt"] }), "SELLER_KEY_REFUSED"],
-    ["another key id", keyFile(key.publicKey, { keyId: "other" }), "SELLER_KEY_REFUSED"],
+    ["a withdrawn key", { keys: [] }, "SELLER_KEY_REFUSED"],
+    ["a key for encryption", keyFile(key.publicKey, { use: "enc" }), "SELLER_KEY_REFUSED"],
+    ["another key id", keyFile(key.publicKey, { kid: "other" }), "SELLER_KEY_REFUSED"],
     ["another algorithm", keyFile(key.publicKey, { alg: "hmac-sha256" }), "SELLER_KEY_REFUSED"],
-    ["a file about another domain", { ...keyFile(key.publicKey), domain: "evil.example" }, "SELLER_KEY_REFUSED"],
     ["a file without keys", {}, "SELLER_KEY_REFUSED"],
   ])("refuses %s", async (_name, file, code) => {
     await expect(readSellerKey("acmemail.example", TEST_KEY_ID, serve(file))).rejects.toMatchObject({ code });

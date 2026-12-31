@@ -274,7 +274,7 @@ export function ActionConsole() {
     <>
       <ToolPage
         title="Approvals"
-        lead="When an agent wants to change something on your site, such as making a booking, it waits here until you approve or deny it."
+        lead="Review pending requests that require approval. Check the requested action and its details before you approve or deny it."
       >
         {loaded ? (
           <div className="mt-8 flex flex-wrap items-center justify-center gap-2">

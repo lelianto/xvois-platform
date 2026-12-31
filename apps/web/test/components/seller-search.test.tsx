@@ -8,6 +8,7 @@ import { fakeApi, refusal } from "./fake-api";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/search");
 });
 
 const SEARCH = "POST /api/search";
@@ -25,8 +26,19 @@ const glance = (host: string, offers: object[] = [{ title: "Basic", price: "IDR 
 
 function ask(text: string) {
   fireEvent.change(screen.getByLabelText("What do you need?"), { target: { value: text } });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
 }
+
+it("restores the last search and budget from this history entry", async () => {
+  const budget = { amount: 150_000, currency: "IDR", billingUnit: "once" };
+  window.history.replaceState({ buyerSearch: { query: "transactional email", budget } }, "", "/search");
+  const api = fakeApi({ [SEARCH]: need() });
+  render(<SellerSearch />);
+  await screen.findByRole("heading", { name: "No listed prices within your limit" });
+  expect(api.sent(SEARCH)).toEqual([{ text: "transactional email", budget }]);
+  expect((screen.getByLabelText("Maximum listed price (optional)") as HTMLInputElement).value).toBe("150000");
+  expect(window.location.search).toBe("");
+});
 
 it("asks for words first, and searches nothing without them", () => {
   const api = fakeApi({});
@@ -41,7 +53,7 @@ it("shows agents first, and then other websites with their own label", async () 
   const api = fakeApi({ [SEARCH]: need({ agents: [agent], websites: [site("other.example")] }), [WEBSITE]: glance("other.example") });
   render(<SellerSearch />);
   ask("email");
-  const heading = await screen.findByRole("heading", { name: "2 sellers found" });
+  const heading = await screen.findByRole("heading", { name: "2 results found" });
   await waitFor(() => expect(document.activeElement).toBe(heading));
   expect(screen.getByRole("link", { name: "Ask Mailer" }).getAttribute("href")).toBe("/agents/mail.example");
   const groups = screen.getAllByRole("heading", { level: 2 }).map(({ textContent }) => textContent);
@@ -52,10 +64,10 @@ it("shows agents first, and then other websites with their own label", async () 
 
 it("sends a checked budget and links to the exact offer on the seller quote page", async () => {
   const api = fakeApi({
-    [SEARCH]: need({ agents: [{ ...agent, offers: [{ ...agent.offers[0], quoteOfferId: "offer_start" }] }] }),
+    [SEARCH]: need({ web: "skipped", agents: [{ ...agent, offers: [{ ...agent.offers[0], quoteOfferId: "offer_start" }] }] }),
   });
   render(<SellerSearch />);
-  const settings = screen.getByText("Currency, billing and voice settings");
+  const settings = screen.getByText("Budget, billing and voice settings");
   expect(settings.closest("details")?.open).toBe(false);
   fireEvent.click(settings);
   fireEvent.click(screen.getByRole("radio", { name: "USD" }));
@@ -67,10 +79,11 @@ it("sends a checked budget and links to the exact offer on the seller quote page
   expect(api.calls).toEqual([]);
   fireEvent.change(budget, { target: { value: "10.00" } });
   ask("email");
-  const link = await screen.findByRole("link", { name: "Get a signed quote for Start" });
+  const link = await screen.findByRole("link", { name: "Open quote for Start" });
   expect(screen.getByRole("heading", { name: "1 seller found" })).toBeTruthy();
+  expect(screen.queryByText(/cannot search other websites/)).toBeNull();
   expect(link.getAttribute("href")).toBe("/agents/mail.example/quote?offer=offer_start");
-  expect(await screen.findByText(/Up to USD 10.00 per month/)).toBeTruthy();
+  expect(await screen.findByText(/Your limit is USD 10.00 per month/)).toBeTruthy();
   expect(api.sent(SEARCH)).toEqual([{ text: "email", budget: { amount: 1_000, currency: "USD", billingUnit: "per_month" } }]);
 });
 
@@ -88,18 +101,101 @@ it("fills the need and an Indonesian spoken budget without submitting the search
   }
   vi.stubGlobal("webkitSpeechRecognition", SpeechRecognition);
   render(<SellerSearch />);
-  fireEvent.click(screen.getByText("Currency, billing and voice settings"));
+  fireEvent.click(screen.getByText("Budget, billing and voice settings"));
   fireEvent.click(screen.getByRole("radio", { name: "Indonesian" }));
-  fireEvent.click(screen.getByRole("button", { name: "Use voice" }));
-  await screen.findByText("Review the words and budget, then press Search.");
+  const voice = screen.getByRole("button", { name: "Use voice" });
+  const input = screen.getByLabelText("What do you need?");
+  expect(input.parentElement?.contains(voice)).toBe(true);
+  expect(voice.textContent).toBe("");
+  fireEvent.click(voice);
+  await screen.findByText("Review the message, then send it.");
   expect((screen.getByLabelText("What do you need?") as HTMLInputElement).value).toBe("layanan email transaksional");
   expect((screen.getByLabelText("Maximum listed price (optional)") as HTMLInputElement).value).toBe("150000");
   expect(api.calls).toEqual([]);
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
   await screen.findByRole("heading", { name: "No listed prices within your limit" });
   expect(api.sent(SEARCH)).toEqual([
     { text: "layanan email transaksional", budget: { amount: 150_000, currency: "IDR", billingUnit: "per_month" } },
   ]);
+});
+
+it("keeps prior messages and uses one composer for revised budgets and new requests", async () => {
+  const api = fakeApi({ [SEARCH]: need() });
+  render(<SellerSearch />);
+  ask("Email sending under Rp150.000 per month");
+  await screen.findByRole("heading", { name: "No listed prices within your limit" });
+  ask("maksimal Rp80.000");
+  await waitFor(() => expect(api.sent(SEARCH)).toHaveLength(2));
+  await screen.findByRole("heading", { name: "No listed prices within your limit" });
+  ask("Payroll under $25");
+  await waitFor(() => expect(api.sent(SEARCH)).toHaveLength(3));
+  await screen.findByRole("heading", { name: "No listed prices within your limit" });
+  const conversation = within(screen.getByRole("log", { name: "Vois conversation" }));
+  expect(conversation.getAllByRole("article", { name: "Vois reply" })).toHaveLength(3);
+  expect(conversation.getByText("maksimal Rp80.000")).toBeTruthy();
+  expect(screen.getAllByRole("form", { name: "Message Vois" })).toHaveLength(1);
+  expect(api.sent(SEARCH)).toEqual([
+    { text: "Email sending", budget: { amount: 150_000, currency: "IDR", billingUnit: "per_month" } },
+    { text: "Email sending", budget: { amount: 80_000, currency: "IDR", billingUnit: "per_month" } },
+    { text: "Payroll", budget: { amount: 2_500, currency: "USD", billingUnit: "once" } },
+  ]);
+});
+
+it("applies a conversational rupiah budget to the last search instead of searching for budget websites", async () => {
+  const api = fakeApi({ [SEARCH]: need({ websites: [site("other.example")] }), [WEBSITE]: glance("other.example") });
+  render(<SellerSearch />);
+
+  ask("budget saya maksimal 100000");
+  expect(screen.getByRole("alert").textContent).toContain("looking for first");
+  expect(api.sent(SEARCH)).toEqual([]);
+
+  ask("cari layanan email transaksional");
+  await screen.findByRole("heading", { name: "1 website found" });
+  ask("budget saya maksimal 100000");
+  await screen.findByRole("heading", { name: "1 website found" });
+  ask("anggaran saya Rp125.000 per bulan");
+  await screen.findByRole("heading", { name: "1 website found" });
+  ask("budget saya maksimal 110000");
+  await screen.findByRole("heading", { name: "1 website found" });
+
+  expect(api.sent(SEARCH)).toEqual([
+    { text: "cari layanan email transaksional" },
+    { text: "cari layanan email transaksional", budget: { amount: 100_000, currency: "IDR", billingUnit: "once" } },
+    { text: "cari layanan email transaksional", budget: { amount: 125_000, currency: "IDR", billingUnit: "per_month" } },
+    { text: "cari layanan email transaksional", budget: { amount: 110_000, currency: "IDR", billingUnit: "per_month" } },
+  ]);
+});
+
+it.each(["budget saya cuma 100000", "anggaran saya hanya 100 ribu", "cuma 100 ribu aja", "budgetnya mentok Rp100.000"])(
+  "keeps the topic when the buyer says %s",
+  async (message) => {
+    const api = fakeApi({ [SEARCH]: need({ agents: [agent], web: "skipped" }) });
+    render(<SellerSearch />);
+    ask("cari layanan email transaksional");
+    await screen.findByRole("heading", { name: "1 seller found" });
+
+    ask(message);
+    await screen.findByRole("heading", { name: "1 seller found" });
+    expect(api.sent(SEARCH)).toEqual([
+      { text: "cari layanan email transaksional" },
+      { text: "cari layanan email transaksional", budget: { amount: 100_000, currency: "IDR", billingUnit: "once" } },
+    ]);
+  },
+);
+
+it("asks for a clear budget without searching for the budget words", async () => {
+  const api = fakeApi({ [SEARCH]: need({ agents: [agent], web: "skipped" }) });
+  render(<SellerSearch />);
+  ask("cari layanan email transaksional");
+  await screen.findByRole("heading", { name: "1 seller found" });
+
+  ask("budget saya cuma sedikit");
+  expect(screen.getByRole("alert").textContent).toContain("Enter a budget amount");
+  expect(api.sent(SEARCH)).toEqual([{ text: "cari layanan email transaksional" }]);
+
+  ask("budget hotel under $25");
+  await screen.findByRole("heading", { name: "1 seller found" });
+  expect(api.sent(SEARCH).at(-1)).toEqual({ text: "budget hotel", budget: { amount: 2_500, currency: "USD", billingUnit: "once" } });
 });
 
 it("announces when no listed price matches the budget", async () => {
@@ -217,6 +313,7 @@ it("shows a failed search and keeps the words", async () => {
 it("sends the wish of an owner to be left out", async () => {
   const api = fakeApi({ "POST /api/reports": { received: true } });
   render(<SellerSearch />);
+  fireEvent.click(screen.getByText("Budget, billing and voice settings"));
   fireEvent.click(screen.getByRole("button", { name: "Leave my website out" }));
   const form = within(screen.getByLabelText("Your website").closest("form") as HTMLElement);
   fireEvent.click(form.getByRole("button", { name: "Send" }));

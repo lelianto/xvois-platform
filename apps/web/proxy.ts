@@ -24,8 +24,13 @@ export function proxy(request: NextRequest): NextResponse {
   });
   const headers = new Headers(request.headers);
   headers.set("Content-Security-Policy", policy);
-  const response = NextResponse.next({ request: { headers } });
+  const directory = request.nextUrl.pathname === "/agents";
+  const response =
+    directory && request.headers.get("accept")?.includes("text/html")
+      ? NextResponse.rewrite(new URL("/seller-directory", request.url), { request: { headers } })
+      : NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", policy);
+  if (directory) response.headers.append("Vary", "Accept");
   return response;
 }
 

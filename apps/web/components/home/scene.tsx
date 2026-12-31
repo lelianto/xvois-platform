@@ -21,9 +21,7 @@ export interface Scene {
   /** Milliseconds since the start of the run. Everything that moves reads this one clock, so stopping it stops everything. */
   time: MotionValue<number>;
   moves: boolean;
-  /** Shows one run: from the start, or finished without motion. */
   choose: (run: number) => void;
-  /** Stops the clock while the visitor reads something in the scene. */
   hold: (on: boolean) => void;
 }
 
@@ -142,17 +140,19 @@ export function useScene(runs: ReadonlyArray<ReadonlyArray<{ ms: number }>>): Sc
 export function SceneFrame({
   scene,
   summary,
+  visual,
   className,
   children,
 }: {
   scene: Scene;
   summary: string;
+  visual: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <LazyMotion features={scene.features} strict>
-      <div ref={scene.area} data-example data-moves={scene.moves || undefined} className={className}>
+      <div ref={scene.area} data-home-visual={visual} data-moves={scene.moves || undefined} className={className}>
         <p className="sr-only">{summary}</p>
         {children}
       </div>
@@ -161,12 +161,25 @@ export function SceneFrame({
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
-const seconds = (ms: number) => `${(ms / 1_000).toFixed(1)} s`;
 
-/** Counts from `start` to `end` on the clock of the scene, then stays. */
 export function Timer({ time, start, end, className }: { time: MotionValue<number>; start: number; end: number; className?: string }) {
-  const text = useTransform(time, (now) => seconds(clamp(now, start, end) - start));
+  const text = useTransform(time, (now) => `${((clamp(now, start, end) - start) / 1_000).toFixed(1)} s`);
   return <m.span className={cn("tabular-nums", className)}>{text}</m.span>;
+}
+
+export function Working({ time, className }: { time: MotionValue<number>; className?: string }) {
+  return (
+    <span aria-hidden="true" className={cn("flex size-4 items-center justify-center gap-0.5 text-teal", className)}>
+      {[0, 160, 320].map((shift) => (
+        <Bar key={shift} time={time} shift={shift} />
+      ))}
+    </span>
+  );
+}
+
+function Bar({ time, shift }: { time: MotionValue<number>; shift: number }) {
+  const scaleY = useTransform(time, (now) => 0.35 + 0.65 * Math.abs(Math.sin(((now - shift) / 900) * Math.PI)));
+  return <m.span style={{ scaleY }} className="h-full w-0.5 rounded-full bg-current" />;
 }
 
 /** The share of a span that has passed, from 0 to 1. */
@@ -177,20 +190,4 @@ export function useShare(time: MotionValue<number>, start: number, end: number):
 /** A value that follows its track on the clock of the scene. */
 export function useTrack(time: MotionValue<number>, track: Track): MotionValue<number> {
   return useTransform(time, (now) => along(track, now));
-}
-
-/** Three bars that rise and fall like the signature, so work in progress already looks like its result. */
-export function Working({ time, className }: { time: MotionValue<number>; className?: string }) {
-  return (
-    <span aria-hidden="true" className={cn("flex size-4 items-center justify-center gap-0.5 text-teal", className)}>
-      {[0, 1, 2].map((bar) => (
-        <Bar key={bar} time={time} shift={bar * 160} />
-      ))}
-    </span>
-  );
-}
-
-function Bar({ time, shift }: { time: MotionValue<number>; shift: number }) {
-  const scaleY = useTransform(time, (now) => 0.35 + 0.65 * Math.abs(Math.sin(((now - shift) / 900) * Math.PI)));
-  return <m.span style={{ scaleY }} className="h-full w-0.5 rounded-full bg-current" />;
 }

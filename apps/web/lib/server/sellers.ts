@@ -138,7 +138,7 @@ export function isLive(seller: Seller): boolean {
 
 const ED25519_PKCS8_PREFIX = Buffer.from("302e020100300506032b657004220420", "hex");
 
-/** Raw Ed25519 public key as base64url, the form that `xvois-keys.json` uses. */
+/** Raw Ed25519 public key as base64url, the value of the public JWK's x field. */
 export function publicKeyOf(privateKey: string): string {
   return createPublicKey(privateKey).export({ format: "der", type: "spki" }).subarray(-32).toString("base64url");
 }

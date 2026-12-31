@@ -1,16 +1,13 @@
 // @vitest-environment jsdom
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AgentsStory } from "@/components/home/agents-story";
-import { DealStory } from "@/components/home/deal-story";
 import { NetworkScene, SmallNetwork } from "@/components/home/network-scene";
-import { SealScene } from "@/components/home/seal-scene";
 import { WebsiteStory } from "@/components/home/website-story";
 import { FEW_BRANDS, INNER_BRANDS, OUTER_BRANDS } from "@/lib/agent-brands";
 import { AGENTS_BEATS, AGENTS_ROUND_MS, CARD, COPY, QUESTION, QUOTE } from "@/lib/agents-scene";
-import { ACTIVE, DEAL_BEATS, DEAL_ROUND_MS, LEAVES, RULE_TICKS, SIGN, TOTAL } from "@/lib/deal-scene";
 import {
   askerAt,
   EXCHANGE_MS,
@@ -27,8 +24,6 @@ import {
   shareAt,
 } from "@/lib/network-scene";
 import { along, spanOf, type Track } from "@/lib/scene-beats";
-import { SEAL, SEAL_BEATS } from "@/lib/seal-scene";
-import { searchBeats, SEARCH_EXAMPLES } from "@/lib/search-scene";
 import { priceTracks, SHAPE, TRACKS, WEBSITE_BEATS, WEBSITE_ROUND_MS } from "@/lib/website-scene";
 import { drawn, playScene, see, stopClock, wait } from "./scene-clock";
 
@@ -42,7 +37,7 @@ const lengthOf = (beats: ReadonlyArray<{ ms: number }>) => beats.reduce((sum, { 
 
 describe("the timing of the scenes", () => {
   it("gives each round 8 to 16 seconds, and no two scenes the same", () => {
-    const all = [NETWORK_BEATS, WEBSITE_BEATS, AGENTS_BEATS, DEAL_BEATS, ...SEARCH_EXAMPLES.slice(0, 1).map(searchBeats)].map(lengthOf);
+    const all = [NETWORK_BEATS, WEBSITE_BEATS, AGENTS_BEATS].map(lengthOf);
     for (const ms of all) {
       expect(ms).toBeGreaterThanOrEqual(8_000);
       expect(ms).toBeLessThanOrEqual(16_000);
@@ -51,7 +46,7 @@ describe("the timing of the scenes", () => {
   });
 
   it("holds each result for 2 to 3 seconds", () => {
-    const holds = [spanOf(NETWORK_BEATS.slice(0, 5), "hold"), spanOf(WEBSITE_BEATS, "answer"), spanOf(AGENTS_BEATS, "hold"), spanOf(DEAL_BEATS, "hold")];
+    const holds = [spanOf(NETWORK_BEATS.slice(0, 5), "hold"), spanOf(WEBSITE_BEATS, "answer"), spanOf(AGENTS_BEATS, "hold")];
     for (const { start, end } of holds) {
       expect(end - start).toBeGreaterThanOrEqual(2_000);
       expect(end - start).toBeLessThanOrEqual(3_000);
@@ -66,12 +61,6 @@ describe("the timing of the scenes", () => {
       AGENTS_ROUND_MS,
       [...Object.entries(QUOTE), ...Object.entries(COPY), ...Object.entries(CARD), ...Object.entries(QUESTION)],
     ],
-    [
-      "deal",
-      DEAL_ROUND_MS,
-      [...Object.entries(ACTIVE), ...Object.entries(SIGN), ["total", TOTAL], ["leaves", LEAVES], ...Object.entries(RULE_TICKS)],
-    ],
-    ["seal", lengthOf(SEAL_BEATS), Object.entries(SEAL)],
   ] as Array<[string, number, Array<[string, Track]>]>;
   /** Nothing may jump where one round ends and the next one starts, unless it cannot be seen there. */
   const unseen = ["addressY", "scanY", "pointerX", "pointerY", "key", "x"];
@@ -183,15 +172,13 @@ describe("the ring of agents", () => {
 /** How a scene looks now: every style that the clock sets. */
 const picture = async () => {
   await drawn();
-  return [...document.querySelectorAll("[data-example] [style]")].map((element) => element.getAttribute("style")).join("|");
+  return [...document.querySelectorAll("[data-home-visual] [style]")].map((element) => element.getAttribute("style")).join("|");
 };
 
 describe.each([
-  ["the agents around XVOIS", <NetworkScene key="a" />, /^An example\. Many AI agents/, "Verified"],
-  ["the website that becomes an agent", <WebsiteStory key="b" />, /^An example\. The address/, "Live"],
-  ["the two agents", <AgentsStory key="c" />, /^An example\. A buyer’s agent/, "Verified"],
-  ["the price request", <DealStory key="f" />, /^An example\. A buyer with 50 people/, "Agreed"],
-  ["the signature", <SealScene key="d" />, /^An example\. The signature/, "Nothing changed"],
+  ["the agents around XVOIS", <NetworkScene key="a" />, /^A diagram of agents/, "Signed quote"],
+  ["the website that becomes an agent", <WebsiteStory key="b" />, /^A diagram of a website/, "Live"],
+  ["the two agents", <AgentsStory key="c" />, /^A diagram of a buyer’s agent/, "Verified"],
   ["the small ring", <SmallNetwork key="e" />, /^AI agents move/, undefined],
 ])("%s", (_name, scene, summary, result) => {
   it("is finished in the page that the server sends, with one summary", () => {

@@ -2,13 +2,11 @@
 import { readFile } from "node:fs/promises";
 import type { Offer } from "@xvois/compiler";
 import { createEd25519QuoteSigner, issueQuote, type Quote } from "@xvois/trust";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { offersToAsk, SignedPrices } from "@/components/signed-prices";
-import { VoisOrder } from "@/components/vois-order";
 import type { FoundAgent, SearchBudget } from "@/lib/seller-search";
 import { forgetKeys } from "@/lib/signed-price";
-import type { VoisOffer } from "@/lib/vois-shop";
 import { createTestKey, TEST_KEY_ID } from "../seller-fixture";
 import { type Call, fakeApi } from "./fake-api";
 
@@ -48,11 +46,11 @@ afterEach(() => {
 it("asks every offer, checks the signatures here and leads to the cheapest one that fits", async () => {
   const api = fakeApi({ [QUOTES]: signed, [KEY]: published });
   render(<SignedPrices agents={agents} budget={limit(400_000)} />);
-  expect(await screen.findByText("Best fit")).toBeTruthy();
-  expect(row("Start").getByText("Best fit")).toBeTruthy();
-  expect(row("Grow").getByText("Fits")).toBeTruthy();
-  expect(screen.getByText("Verified")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Continue with AcmeMail" }).getAttribute("href")).toBe(
+  expect(await screen.findByText("Lowest verified estimate")).toBeTruthy();
+  expect(row("Start").getByText("Lowest verified estimate")).toBeTruthy();
+  expect(row("Grow").getByText("Estimate within limit")).toBeTruthy();
+  expect(row("Start").getByText("Verified")).toBeTruthy();
+  expect(row("Start").getByRole("link", { name: "Continue with AcmeMail for Start" }).getAttribute("href")).toBe(
     "/agents/acmemail.example/quote?offer=offer_start",
   );
   expect(api.sent(QUOTES)).toHaveLength(2);
@@ -66,12 +64,38 @@ it("counts the signed total against the budget", async () => {
   expect(screen.getAllByText("Over budget")).toHaveLength(2);
 });
 
+it("hands off in the same thread, and only shows confirmation after reading the seller status", async () => {
+  const href = "https://acmemail.example/checkout/one";
+  const checkout = { id: "test-checkout", currency: "IDR", amount: quotes.offer_start.totals.total.amount };
+  const api = fakeApi({
+    [QUOTES]: signed,
+    [KEY]: published,
+    "POST /api/vois/ucp": (call) =>
+      (call.body as { action: string }).action === "create"
+        ? { ...checkout, status: "review", href }
+        : { ...checkout, status: "confirmed", order: "seller-order" },
+  });
+  render(<SignedPrices agents={agents} budget={limit(400_000)}
+    ucpOffers={[{ seller: "acmemail.example", offer: "offer_start" }]} />);
+  expect(await screen.findByText(/Authorize a checkout for/)).toBeTruthy();
+  expect(api.sent("POST /api/vois/ucp")).toHaveLength(0);
+  fireEvent.click(screen.getByRole("button", { name: "Authorize checkout with AcmeMail" }));
+  const handoff = await screen.findByRole("link", { name: "Continue on acmemail.example" });
+  expect(handoff.getAttribute("href")).toBe(href);
+  expect(handoff.getAttribute("target")).toBe("_blank");
+  expect(screen.queryByText(/confirmed the order/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Check payment status" }));
+  expect(await screen.findByText("AcmeMail confirmed the order.")).toBeTruthy();
+  expect(api.sent("POST /api/vois/ucp")).toHaveLength(2);
+  expect(api.sent("POST /api/vois/ucp")[0]).toMatchObject({ action: "create", authorize: true });
+});
+
 it("never calls a price verified when it was changed, or when the seller has no key on its website", async () => {
   const changed = structuredClone(quotes.offer_start) as Quote;
   changed.totals.total.amount -= 1_000;
   fakeApi({ [QUOTES]: (call: Call) => (JSON.stringify(call.body).includes("start") ? { quote: changed } : signed(call)), [KEY]: published });
   const { unmount } = render(<SignedPrices agents={agents} budget={limit(400_000)} />);
-  expect(await screen.findByText("Best fit")).toBeTruthy();
+  expect(await screen.findByText("Lowest verified estimate")).toBeTruthy();
   expect(row("Start").getByText("Wrong signature")).toBeTruthy();
   unmount();
   forgetKeys();
@@ -80,34 +104,14 @@ it("never calls a price verified when it was changed, or when the seller has no 
   render(<SignedPrices agents={agents} budget={limit(400_000)} />);
   expect(await screen.findByText(/acmemail\.example has not put its key on its website/)).toBeTruthy();
   expect(screen.queryByText("Verified")).toBeNull();
-  expect(screen.queryByText("Best fit")).toBeNull();
+  expect(screen.queryByText("Lowest verified estimate")).toBeNull();
 });
 
 it("goes on when a seller does not answer, and asks a few offers only, every seller first", async () => {
   fakeApi({ [QUOTES]: (call: Call) => (JSON.stringify(call.body).includes("grow") ? Response.json({}, { status: 500 }) : signed(call)), [KEY]: published });
   render(<SignedPrices agents={agents} budget={limit(400_000)} />);
-  expect(await screen.findByText("Best fit")).toBeTruthy();
+  expect(await screen.findByText("Lowest verified estimate")).toBeTruthy();
   expect(row("Grow").getByText("No answer")).toBeTruthy();
   const many = Array.from({ length: 5 }, (_, index) => ({ ...agents[0], domain: `shop${index}.example` }) as FoundAgent);
   expect(offersToAsk(many).map(({ domain }) => domain)).toEqual([...many.map(({ domain }) => domain), "shop0.example"]);
-});
-
-it("says in Vois if the signature of the shown price fits", async () => {
-  const quote = quotes.offer_start as Quote;
-  const offer: VoisOffer = {
-    kind: "catalog", id: "offer_start", seller: "AcmeMail", domain: "acmemail.example", title: "Start", quantity: 1, packGrams: null,
-    currency: "IDR", period: "once", items: 99_000, shipping: 0, tax: null, total: null, stock: "unknown",
-    source: "https://acmemail.example/", checkedAt: quote.issuedAt, sponsored: false, quote, handoff: "https://acmemail.example/",
-  };
-  const need = { product: "email", pieces: null, grams: null, budget: null, city: null, deadline: null };
-  const show = (item: VoisOffer) => (
-    <VoisOrder result={{ need, offers: [item], web: "ok" }} language="id" onEdit={() => {}} onCheckout={() => {}} onChoose={() => {}} />
-  );
-  fakeApi({ [KEY]: published });
-  const { rerender } = render(show(offer));
-  expect(await screen.findByText(/Terverifikasi: ditandatangani acmemail\.example/)).toBeTruthy();
-  const changed = structuredClone(quote);
-  changed.totals.total.amount -= 1;
-  rerender(show({ ...offer, quote: changed }));
-  expect(await screen.findByText(/Tanda tangannya tidak cocok/)).toBeTruthy();
 });

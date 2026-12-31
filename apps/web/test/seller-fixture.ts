@@ -3,6 +3,7 @@ import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { Offer } from "@xvois/compiler";
 import { createOfferApproval } from "@xvois/trust";
+import { quoteJwks } from "../lib/quote-jwks";
 
 const SOURCE = resolve(process.cwd(), "fixtures/sellers/acmemail.example");
 const DAY_MS = 86_400_000;
@@ -40,11 +41,7 @@ export async function writeOtherSeller(root: string, now: number): Promise<void>
 }
 
 export function keyFile(publicKey: string, change: Record<string, unknown> = {}) {
-  return {
-    version: 1,
-    domain: SELLER,
-    keys: [{ keyId: TEST_KEY_ID, alg: "ed25519", publicKey, use: ["quote", "receipt"], status: "active", ...change }],
-  };
+  return { keys: [{ ...quoteJwks(TEST_KEY_ID, publicKey).keys[0], ...change }] };
 }
 
 /** Copies the AcmeMail data to `dir` with dates that are valid at `now`, and approves its fixed prices. */

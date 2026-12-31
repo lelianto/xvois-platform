@@ -25,6 +25,9 @@
     "test:web:provider": "tsx scripts/smoke-home-provider.mts",
     "test:web:seller": "tsx scripts/smoke-seller-interop.mts",
     "xvois:quote": "tsx scripts/check-quote-contract.mts",
+    "xvois:ucp:check": "tsx scripts/check-ucp-seller.mts",
+    "xvois:commerce:count": "tsx scripts/agent-transactions.mts",
+    "xvois:commerce:reconcile": "tsx scripts/agent-transactions.mts --reconcile",
     "xvois": "tsx apps/cli/src/main.ts",
     "web": "npm run dev -w @xvois/web"
   },

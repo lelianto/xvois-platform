@@ -1,5 +1,6 @@
 import { guardedRequest, type GuardedRequestOptions } from "@xvois/shared";
 import { z } from "zod";
+import { sellerJwksUrl } from "../quote-jwks";
 
 const card = z.object({
   supportedInterfaces: z.array(z.object({ url: z.string(), protocolBinding: z.string(), protocolVersion: z.string() })).max(20),
@@ -9,20 +10,7 @@ const reply = z.object({
   id: z.string(),
   result: z.object({ message: z.object({ parts: z.array(z.object({ data: z.unknown().optional() })).max(20) }) }),
 });
-const keyFile = z.object({
-  domain: z.string(),
-  keys: z
-    .array(
-      z.object({
-        keyId: z.string(),
-        publicKey: z.string(),
-        alg: z.string(),
-        status: z.string(),
-        use: z.array(z.string()),
-      }),
-    )
-    .max(20),
-});
+const keyFile = z.object({ keys: z.array(z.unknown()).max(100) });
 
 /** Contact a configured seller using only its own HTTPS origin and a bounded A2A call. */
 export async function comparisonPeer(
@@ -41,7 +29,7 @@ export async function comparisonPeer(
       ...(body ? { method: "POST", body } : {}),
       headers: { Accept: "application/json", ...(body ? { "Content-Type": "application/json", "A2A-Version": "1.0" } : {}) },
       checkResponse: ({ status, headers }) => {
-        if (status !== 200 || !/^application\/(?:a2a\+)?json\b/i.test(headers.get("content-type") ?? "")) {
+        if (status !== 200 || !/^application\/(?:(?:a2a|jwk-set)\+)?json\b/i.test(headers.get("content-type") ?? "")) {
           throw new Error("The seller did not return JSON.");
         }
       },
@@ -73,10 +61,6 @@ export async function comparisonPeer(
   return {
     search: (fields: { billingUnit: string; offerIds: string[]; limit: number }) => send("search_offers", fields),
     quote: (fields: { offerId: string; request: { quantity: number } }) => send("request_quote", fields),
-    async keys() {
-      const file = keyFile.parse(await json(`${origin}/.well-known/xvois-keys.json`));
-      if (file.domain !== domain) throw new Error("This key file belongs to a different seller.");
-      return { keys: file.keys.filter(({ status, alg, use }) => status === "active" && alg === "ed25519" && use.includes("quote")) };
-    },
+    keys: async () => keyFile.parse(await json(sellerJwksUrl(domain))),
   };
 }

@@ -310,7 +310,7 @@ export function SiteManager({
     );
     if (isCode(loadError, "NOT_FOUND")) {
       return (
-        <AppShell place="Your agents" title="No agent here" lead={domain}>
+        <AppShell place="Your Seller Agents" title="No agent here" lead={domain}>
           <p className="max-w-measure">Your account has no website with this name. It may belong to another account of yours.</p>
           <Link href="/sites" className={buttonVariants({ className: "mt-6" })}>
             See your agents
@@ -627,7 +627,7 @@ export function SiteManager({
   return (
     <FlowPage
       step={view === "proof" ? 2 : 3}
-      back={{ label: "Your agents", href: "/sites" }}
+      back={{ label: "Your Seller Agents", href: "/sites" }}
       about={
         <>
           <span className="min-w-0 font-medium break-words">{site.domain}</span>

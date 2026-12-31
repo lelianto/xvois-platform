@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "@fontsource/poppins/latin-600.css";
 import "@fontsource-variable/mona-sans/wght.css";
+import { SiteChrome } from "@/components/site-chrome";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { BuyerSearchProvider } from "@/components/buyer-search-context";
 import { Vois } from "@/components/vois";
 import "./globals.css";
 import { localToolsEnabled } from "@/lib/local-tools";
 import { HOME_COPY } from "@/lib/plain-language";
-import { voiceConfig, voisChatOn } from "@/lib/voice";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.XVOIS_PUBLIC_URL || "https://xvois.com"),
@@ -24,13 +25,6 @@ export const dynamic = "force-dynamic";
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const hidden = localToolsEnabled() ? [] : ["/provider", "/actions"];
-  const content = (
-    <>
-      <SiteHeader hidden={hidden} />
-      <div className="flex flex-1 flex-col">{children}</div>
-      <SiteFooter hidden={hidden} />
-    </>
-  );
   return (
     <html lang="en">
       <body className="flex min-h-dvh flex-col antialiased">
@@ -40,8 +34,12 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         >
           Skip to the content
         </a>
-        {content}
-        <Vois live={voiceConfig(process.env) !== undefined} chat={voisChatOn(process.env)} />
+        <BuyerSearchProvider>
+          <SiteChrome header={<SiteHeader />} footer={<SiteFooter hidden={hidden} />}>
+            {children}
+          </SiteChrome>
+          <Vois />
+        </BuyerSearchProvider>
       </body>
     </html>
   );

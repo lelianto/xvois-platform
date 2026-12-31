@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import type { PublicAgent } from "@/components/sites/agent-view";
+import { HOME_COPY } from "@/lib/plain-language";
 import { plainText } from "@/lib/sites-client";
 import { formatDate } from "@/lib/utils";
-import { dealsOn } from "./deals";
 import { logError } from "./log";
 import { findAgent } from "./public-agent";
 import type { ShareAnswer, ShareCard } from "./share-picture";
@@ -64,10 +64,10 @@ const versionOf = (card: ShareCard) =>
 /** The pictures of the pages that are not about one agent. Nothing here comes from a visitor or from an account. */
 const PAGES = {
   home: {
-    name: "Let AI agents get real prices from your website",
-    question: "How much is it?",
-    answer: "A real price",
-    note: "Approved by the seller, with its source",
+    name: HOME_COPY.promise,
+    question: "Who sells what I need?",
+    answer: "Compare seller-approved prices",
+    note: "Check the seller’s signed quote",
   },
   deals: {
     name: "Turn price requests into deals",
@@ -88,10 +88,28 @@ const PAGES = {
     note: "Your browser checks the signature of the seller",
   },
   developers: {
-    name: "Connect an AI agent",
+    name: "Buyer Agent API reference",
     question: "How does my agent ask for a price?",
     answer: "Over MCP or A2A",
     note: "Open protocols, without an account or a key",
+  },
+  ucp: {
+    name: "Connect a seller checkout with UCP",
+    question: "How does a buyer go from quote to checkout?",
+    answer: "Open your checkout from Vois",
+    note: "Publish your profile and validate the order flow",
+  },
+  "seller-setup": {
+    name: "Full seller setup",
+    question: "How do buyers find and check a seller?",
+    answer: "Publish your agent and quote key",
+    note: "Verify your domain and connect your checkout",
+  },
+  "buyer-setup": {
+    name: "Full buyer setup",
+    question: "How do I connect my Buyer Agent?",
+    answer: "Find sellers and request quotes",
+    note: "Review and approve checkout before paying",
   },
   "new-site": {
     name: "Make an agent from your website",
@@ -101,7 +119,7 @@ const PAGES = {
   },
   "sign-in": { name: "Sign in", question: "Where is my agent?", answer: "Sign in", note: "With Google, an email code or a passkey" },
   "your-agents": {
-    name: "Your agents",
+    name: "Your Seller Agents",
     question: "How is my agent doing?",
     answer: "Sign in to see",
     note: "Only its owner can open this page",
@@ -120,6 +138,12 @@ const PAGES = {
     note: "Share this link only with people who may see it",
   },
   checkout: { name: "Checkout status", question: "Has the seller confirmed it?", answer: "See the status", note: "XVOIS takes no payment" },
+  directory: {
+    name: "Seller directory",
+    question: "Which sellers have an agent?",
+    answer: "Browse seller agents",
+    note: "Published by the seller",
+  },
   compare: {
     name: "Compare offers",
     question: "Which one costs less for us?",
@@ -138,7 +162,6 @@ const PAGES = {
     answer: "Yes, for a commitment",
     note: "An example. Nothing is for sale",
   },
-  "demo-checkout": { name: "Demo checkout", question: "What would I pay?", answer: "Look, don't pay", note: "A demo. No payment is taken" },
   tools: {
     name: "XVOIS on this computer",
     question: "What may an agent do here?",
@@ -157,7 +180,7 @@ const pageCard = (page: SharedPage): ShareCard => {
 export const sharePage = (page: SharedPage, shared: Shared): Promise<Metadata> =>
   describe(shared, pageCard(page), (kind) => `/preview/${page}.${kind}`);
 
-export const shareHome = (shared: Shared) => sharePage(dealsOn() ? "deals" : "home", shared);
+export const shareHome = (shared: Shared) => sharePage("home", shared);
 
 const LETTERS = /^[\u0020-\u007e\u00a0-\u024f\u1e00-\u1eff\u2013\u2014\u2018-\u201e\u2026\u20ac]+$/;
 /** The text, when the fonts of the picture have all its letters. */

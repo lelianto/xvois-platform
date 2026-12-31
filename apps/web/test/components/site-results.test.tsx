@@ -41,6 +41,14 @@ describe("the results of an agent", () => {
     expect(screen.getAllByRole("definition").map((figure) => figure.textContent)).toEqual(["12", "0", "2", "3"]);
   });
 
+  it("shows connected checkout and verified production orders even before the agent has traffic", async () => {
+    fakeApi({ [PATH]: { ...results(), checkout: { status: "connected", verifiedOrders: 2 } } });
+    render(<Loaded />);
+    expect(await screen.findByText("Connected to Vois")).toBeTruthy();
+    expect(screen.getByText("Verified orders from agents")).toBeTruthy();
+    expect(screen.getByText("2")).toBeTruthy();
+  });
+
   it("says what to do while nobody has asked", async () => {
     fakeApi({ [PATH]: results() });
     render(<Loaded />);

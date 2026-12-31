@@ -7,7 +7,7 @@ import { sharePage } from "@/lib/server/share";
 export const generateMetadata = (): Promise<Metadata> =>
   sharePage("tools", {
     title: "Set up a site",
-    description: "Check a website and see which services AI agents can use.",
+    description: "Check the public pages of a website and review which agent capabilities can be used or still need approval.",
   });
 
 export default function ProviderPage() {

@@ -1,8 +1,10 @@
 "use client";
 
 import type { Answer } from "@xvois/onboarding/contract";
-import { useEffect, useRef, useState } from "react";
+import { Mic } from "lucide-react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { VOICE_INPUT_RATE, VOICE_OUTPUT_RATE, VOICE_SECONDS } from "@/lib/voice";
 
 export type VoiceResponse = { question: string; answer: Answer; audio: string };
@@ -51,11 +53,14 @@ export function VoiceQuestion({
   send,
   onAnswer,
   disabled,
+  children,
 }: {
   send: SendVoice;
   onAnswer: (result: VoiceResponse) => void;
   disabled: boolean;
+  children: (microphone: ReactNode) => ReactNode;
 }) {
+  const statusId = useId();
   const active = useRef<Recording | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [problem, setProblem] = useState("");
@@ -156,41 +161,52 @@ export function VoiceQuestion({
   }
 
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-3">
-      {phase === "idle" ? (
-        <Button variant="secondary" disabled={disabled} onClick={() => void record()}>
-          Use microphone
-        </Button>
-      ) : phase === "recording" || phase === "ready" ? (
-        <>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              if (active.current) void sendRecording(active.current);
-            }}
-          >
-            Send voice question
-          </Button>
-          <Button variant="ghost" onClick={stop}>
-            Cancel recording
-          </Button>
-        </>
-      ) : (
-        <Button variant="secondary" onClick={stop}>
-          Stop voice
-        </Button>
+    <>
+      {children(
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn("absolute inset-y-0 right-0 rounded-control sm:size-11", phase === "recording" && "bg-teal-tint text-teal-ink")}
+          disabled={disabled || phase !== "idle"}
+          aria-label="Use microphone"
+          aria-describedby={statusId}
+          onClick={() => void record()}
+        >
+          <Mic aria-hidden="true" className="size-4" />
+        </Button>,
       )}
-      <p className="text-note text-muted" role="status">
-        {problem ||
-          {
-            idle: "Voice is sent to Google Cloud when you send the recording.",
-            permission: "Waiting for microphone access…",
-            recording: "Recording…",
-            ready: "Recording ready to send.",
-            waiting: "Getting the seller’s answer…",
-            playing: "Playing answer…",
-          }[phase]}
-      </p>
-    </div>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        {phase === "idle" ? null : phase === "recording" || phase === "ready" ? (
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                if (active.current) void sendRecording(active.current);
+              }}
+            >
+              Send voice question
+            </Button>
+            <Button variant="ghost" onClick={stop}>
+              Cancel recording
+            </Button>
+          </>
+        ) : (
+          <Button variant="secondary" onClick={stop}>
+            Stop voice
+          </Button>
+        )}
+        <p id={statusId} className="text-note text-muted" role="status">
+          {problem ||
+            {
+              idle: "Voice is sent to Google Cloud when you send the recording.",
+              permission: "Waiting for microphone access…",
+              recording: "Recording…",
+              ready: "Recording ready to send.",
+              waiting: "Getting the seller’s answer…",
+              playing: "Playing answer…",
+            }[phase]}
+        </p>
+      </div>
+    </>
   );
 }

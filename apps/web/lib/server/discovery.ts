@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
 import { XVOIS_VERSION } from "@xvois/shared";
+import { SUPPORT_MAILTO } from "../site-nav";
 import { logError } from "./log";
 import { MCP_SERVERS, MCP_VERSIONS, type McpServerName } from "./mcp-http";
 
 /** The files that tell programs what XVOIS offers and where. Each one follows a public format, named next to it. */
 
-/** Reaches a mailbox. */
-const SECURITY_CONTACT = "support@xvois.com";
 const DAY_MS = 86_400_000;
 
 export const CONTENT_TYPES = {
@@ -162,7 +161,7 @@ export const API_CATALOG_LINK = '</.well-known/api-catalog>; rel="api-catalog"';
 export function securityTxt(publicUrl: string, now = Date.now()): string {
   const expires = new Date(Math.floor(now / DAY_MS) * DAY_MS + 180 * DAY_MS).toISOString().replace(".000Z", "Z");
   return [
-    `Contact: mailto:${SECURITY_CONTACT}`,
+    `Contact: ${SUPPORT_MAILTO}`,
     `Expires: ${expires}`,
     "Preferred-Languages: en, id",
     `Canonical: ${publicUrl}/.well-known/security.txt`,
@@ -214,7 +213,7 @@ export function siteJsonLd(publicUrl: string, description: string): string {
       publisher: organization,
       potentialAction: {
         "@type": "SearchAction",
-        target: { "@type": "EntryPoint", urlTemplate: `${publicUrl}/search?q={search_term_string}` },
+        target: { "@type": "EntryPoint", urlTemplate: `${publicUrl}/vois?q={search_term_string}` },
         "query-input": "required name=search_term_string",
       },
     },

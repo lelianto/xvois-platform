@@ -66,34 +66,42 @@ describe("the address of a website", () => {
 });
 
 describe("a need", () => {
-  it("shows agents, other websites and articles apart", async () => {
+  it("does not search the web when a relevant agent is already available", async () => {
     const { search, webSearch } = await setup({ found: [website("lamps.example"), website(SHOP), website("list.example", true)] });
     expect(await search({ text: "a lamp for my desk", client })).toMatchObject({
       agents: [{ domain: SHOP }],
-      websites: [{ host: "lamps.example", url: "https://lamps.example/p", title: "lamps.example" }],
-      articles: [{ host: "list.example" }],
-      web: "searched",
+      websites: [],
+      articles: [],
+      web: "skipped",
     });
-    expect(webSearch).toHaveBeenCalledWith("a lamp for my desk");
+    expect(webSearch).not.toHaveBeenCalled();
   });
 
   it("filters approved prices by currency, billing unit and a maximum in minor units", async () => {
-    const { search, webSearch } = await setup({ found: [website("lamps.example")] });
+    const { search, webSearch } = await setup({ found: [website("lamps.example"), website(SHOP), website("list.example", true)] });
     const budget = { amount: 8_000, currency: "USD", billingUnit: "once" } as const;
     const request = { text: "lamp", client };
     expect(await search({ ...request, budget })).toMatchObject({
       agents: [{ domain: SHOP, offers: [{ title: "Sea lamp" }] }],
-      websites: [{ host: "lamps.example" }],
+      websites: [],
+      articles: [],
+      web: "skipped",
     });
+    expect(webSearch).not.toHaveBeenCalled();
     for (const other of [
       { ...budget, amount: 7_999 },
       { ...budget, currency: "IDR" },
       { ...budget, billingUnit: "per_month" },
     ] as const) {
-      expect(await search({ ...request, budget: other })).toMatchObject({ agents: [], websites: [{ host: "lamps.example" }] });
+      expect(await search({ ...request, budget: other })).toMatchObject({
+        agents: [],
+        websites: [{ host: "lamps.example" }],
+        articles: [{ host: "list.example" }],
+        web: "searched",
+      });
       expect(await search({ ...request, text: SHOP, budget: other })).toMatchObject({ kind: "address", agent: { offers: [] } });
     }
-    expect(webSearch.mock.calls).toEqual([["lamp"], ["lamp"], ["lamp"], ["lamp"]]);
+    expect(webSearch.mock.calls).toEqual([["lamp"], ["lamp"], ["lamp"]]);
   });
 
   it("finds no agent by words that everybody uses", async () => {
@@ -105,11 +113,14 @@ describe("a need", () => {
   });
 
   it("shows a joined seller that only the web search knows, once and as an agent", async () => {
-    const { search } = await setup({ found: [website(SHOP), website("b.example")] });
+    const { search, webSearch } = await setup({ found: [website(SHOP), website("b.example"), website("list.example", true)] });
     expect(await search({ text: "penerangan meja", client })).toMatchObject({
       agents: [{ domain: SHOP }],
-      websites: [{ host: "b.example" }],
+      websites: [],
+      articles: [],
+      web: "searched",
     });
+    expect(webSearch).toHaveBeenCalledWith("penerangan meja");
   });
 
   it("leaves out websites whose owner asked for it", async () => {
@@ -121,7 +132,7 @@ describe("a need", () => {
   it("lets a model find agents by meaning, and compares words when it fails", async () => {
     const select = vi.fn<ExcerptSelector>(async () => ({ answered: true, picks: [0, 0, 99] }));
     const w = await setup({ select });
-    expect(await w.search({ text: "penerangan meja", client })).toMatchObject({ agents: [{ domain: SHOP }], web: "searched" });
+    expect(await w.search({ text: "penerangan meja", client })).toMatchObject({ agents: [{ domain: SHOP }], web: "skipped" });
     expect(select.mock.calls[0]?.[0].excerpts[0]).toContain("Sea lamp");
     select.mockResolvedValueOnce({ answered: false, picks: [0] });
     expect(await w.search({ text: "lamp", client })).toMatchObject({ agents: [] });

@@ -13,8 +13,6 @@ export function quotePath(domain: string, offerId?: string): string {
   return offerId ? `${path}?${new URLSearchParams({ offer: offerId })}` : path;
 }
 
-export const demoPaymentPath = (seller: string, offer: string): string => `/demo/payment?${new URLSearchParams({ seller, offer })}`;
-
 /** The seller whose key the page at this path must read. Undefined for every other page. */
 export function sellerOfQuotePath(pathname: string): string | undefined {
   const host = /^\/agents\/([^/]+)\/quote\/?$/.exec(pathname)?.[1];

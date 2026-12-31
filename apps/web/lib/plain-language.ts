@@ -7,15 +7,9 @@ export type ProviderStep = TextItem;
 
 /** The home page text. The site's agent reads the same text from the page to answer questions about XVOIS. */
 export const HOME_COPY = {
-  promise: "Let AI agents get real prices from your website",
+  promise: "Commerce for the Agentic Web",
   detail:
-    "XVOIS reads the public pages you already have and suggests prices for you to approve. Once you publish your agent, other AI agents can ask it for a signed quote they can check.",
-} as const;
-
-/** The home page text while deals are switched on. */
-export const DEAL_HOME_COPY = {
-  promise: "Turn price requests into deals",
-  detail: "Publish an agent with prices you approve. Buyers can request discounts for terms such as more users or a year paid in advance.",
+    "XVOIS connects buyers, businesses, and their AI agents. Find sellers with Vois, connect a buying assistant you already run, or publish a Seller Agent for your business.",
 } as const;
 
 /** Under the picture for links, in the Share menu. */
@@ -27,7 +21,10 @@ export const WEBSITE_STEPS: readonly TextItem[] = [
   { title: "XVOIS reads your public pages", detail: "Only what every visitor can see, and only where your website allows it." },
   { title: "Review suggested prices", detail: "Each price XVOIS finds keeps its source. You can also enter a price yourself." },
   { title: "You approve what is right", detail: "Prove that the domain is yours, then choose what the agent may say." },
-  { title: "Your agent is live", detail: "People and other agents can ask it. You can pause it at any time." },
+  {
+    title: "Your Seller Agent is live",
+    detail: "People and buying assistants can ask it about your offers. You can pause it at any time.",
+  },
 ];
 
 /** How two agents come to a price that both trust. */
@@ -52,25 +49,18 @@ export const ACCESS_FACTS: readonly string[] = [
   "Signs a quote that anyone can check",
 ];
 
-/** Made-up questions and answers. They only show which kinds of prices work. */
-export const USE_CASES: ReadonlyArray<TextItem & { question: string; answer: string }> = [
+export const USE_CASES: readonly TextItem[] = [
   {
     title: "Software subscriptions",
     detail: "A price per user, per month or per year.",
-    question: "What does the Team plan cost for 50 users?",
-    answer: "$500 per month",
   },
   {
     title: "Services with a fixed price",
     detail: "A repair, a check, a lesson or a consultation.",
-    question: "How much is a bike check?",
-    answer: "$45, tax included",
   },
   {
     title: "Digital packages",
     detail: "A course, a template or a licence that is paid once.",
-    question: "What does the icon set cost for a team?",
-    answer: "$79, paid once",
   },
 ];
 
@@ -92,8 +82,14 @@ export const QUESTIONS: readonly TextItem[] = [
     detail: "A2A 1.0 clients can find the JSON-RPC endpoint and supported requests in the seller’s Agent Card on XVOIS.",
   },
   {
-    title: "Can I try it as a buyer?",
-    detail: "Yes. Choose a seller under “Get a quote”, then ask a question or get a signed quote. You need no account.",
+    title: "How do I compare offers as a buyer?",
+    detail:
+      "Open Vois and say what you need and what you can spend. Ask a follow-up in the same chat to change your budget. The Seller directory lists sellers with a published agent if you already know who you want to ask.",
+  },
+  {
+    title: "Where do I pay?",
+    detail:
+      "Check the signed quote for the price, terms and any costs still to confirm. If the seller provides a checkout link, use it to pay the seller.",
   },
   {
     title: "Can I stop my agent?",

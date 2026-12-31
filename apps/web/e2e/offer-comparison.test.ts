@@ -1,10 +1,13 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { verifyQuote } from "@xvois/trust";
+import { offerSchema } from "@xvois/compiler";
+import { hashQuoteRequest, offerFingerprint, quoteSchema, verifyQuote } from "@xvois/trust";
 import { chromium } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { z } from "zod";
 import type { OfferComparisonResult } from "../lib/offer-comparison";
+import { findQuotePublicKey } from "../lib/quote-jwks";
 import { createTestKey, keyFile, TEST_KEY_ID, writeSellerFixture } from "../test/seller-fixture";
 import { startSite, type SiteServer } from "./site-server";
 
@@ -31,7 +34,7 @@ const pilot = JSON.stringify(
 
 async function sellerKeys(url: string, domain: string) {
   const published = await (await fetch(`${url}/agents/${domain}/keys.json`)).json();
-  return published as { domain: string; keys: Array<{ keyId: string; publicKey: string }> };
+  return published as { keys: Array<{ kid: string; x: string }> };
 }
 
 let fixture: string;
@@ -92,43 +95,150 @@ describe("comparing published sellers in Chrome", () => {
     if (fixture) await rm(fixture, { recursive: true, force: true });
   });
 
-  it("finds AcmeMail for a transactional email request in Indonesian and verifies its quote", async () => {
+  it("lets an independent buyer agent discover sellers over MCP and compare verified A2A quotes", async () => {
+    const read = async (url: string) => {
+      const response = await fetch(url);
+      expect(response.status, url).toBe(200);
+      return response.json() as Promise<unknown>;
+    };
+    const rpc = async (url: string, method: string, params: object, headers: Record<string, string>) => {
+      const id = crypto.randomUUID();
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+      });
+      expect(response.status, method).toBe(200);
+      return z.object({ id: z.literal(id), result: z.unknown().optional(), error: z.unknown().optional() }).parse(await response.json());
+    };
+    const card = z
+      .object({ remotes: z.array(z.object({ url: z.url(), type: z.string() })) })
+      .parse(await read(`${site.url}/.well-known/mcp/server-card.json`));
+    const remote = card.remotes.find(({ type }) => type === "streamable-http")?.url;
+    expect(remote).toBeDefined();
+    const mcpHeaders = { accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18" };
+    expect(
+      (
+        await rpc(
+          remote!,
+          "initialize",
+          { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "Buyer Agent", version: "1" } },
+          mcpHeaders,
+        )
+      ).result,
+    ).toMatchObject({ protocolVersion: "2025-06-18" });
+    const found = await rpc(remote!, "tools/call", { name: "find_sellers", arguments: { query: "email sends" } }, mcpHeaders);
+    const { structuredContent } = z
+      .object({
+        structuredContent: z.object({
+          sellers: z.array(z.object({ domain: z.string(), agentCard: z.url(), keys: z.url() })),
+        }),
+      })
+      .parse(found.result);
+    const sellers = structuredContent.sellers.filter(({ domain }) => domains.slice(0, 2).includes(domain));
+    expect(sellers).toHaveLength(2);
+    const quotes = await Promise.all(
+      sellers.map(async (seller) => {
+        const agent = z
+          .object({
+            supportedInterfaces: z.array(z.object({ url: z.url(), protocolBinding: z.string(), protocolVersion: z.string() })),
+            skills: z.array(z.object({ id: z.string() })),
+          })
+          .parse(await read(seller.agentCard));
+        expect(agent.skills.map(({ id }) => id)).toEqual(expect.arrayContaining(["search_offers", "request_quote"]));
+        expect(agent.skills.map(({ id }) => id)).not.toContain("place_order");
+        const endpoint = agent.supportedInterfaces.find(
+          ({ protocolBinding, protocolVersion }) => protocolBinding === "JSONRPC" && protocolVersion === "1.0",
+        )?.url;
+        expect(endpoint).toBeDefined();
+        const send = (data: object) =>
+          rpc(
+            endpoint!,
+            "SendMessage",
+            { message: { messageId: crypto.randomUUID(), role: "ROLE_USER", parts: [{ data }] } },
+            { "a2a-version": "1.0" },
+          );
+        const dataFrom = async (request: object) => {
+          const { error, result } = await send(request);
+          expect(error).toBeUndefined();
+          return z
+            .object({ message: z.object({ parts: z.array(z.object({ data: z.unknown().optional() })) }) })
+            .parse(result)
+            .message.parts.find(({ data }) => data !== undefined)?.data;
+        };
+        expect((await send({ action: "place_order" })).error).toMatchObject({
+          code: -32602,
+          message: expect.stringContaining("place_order"),
+        });
+        const { offers } = z
+          .object({ offers: z.array(offerSchema) })
+          .parse(await dataFrom({ action: "search_offers", query: "1000 email sends", billingUnit: "once", currency: "USD" }));
+        expect(offers).toHaveLength(1);
+        const [offer] = offers;
+        const request = { quantity: 2 };
+        const { quote } = z.object({ quote: quoteSchema }).parse(await dataFrom({ action: "request_quote", offerId: offer!.id, request }));
+        const publicKey = findQuotePublicKey(await read(seller.keys), quote.signature.keyId);
+        expect(publicKey).toBeDefined();
+        expect(
+          verifyQuote(quote, {
+            publicKey: publicKey!,
+            expected: {
+              domain: seller.domain,
+              offerId: offer!.id,
+              revision: offer!.revision,
+              fingerprint: offerFingerprint(offer!),
+              requestHash: hashQuoteRequest(request),
+            },
+          }).valid,
+        ).toBe(true);
+        expect(quote).toMatchObject({
+          merchant: { verified: true },
+          priceBasis: "firm",
+          lineItems: expect.arrayContaining([expect.objectContaining({ kind: "item", billingUnit: "once", quantity: 2 })]),
+          totals: { total: { currency: "USD" } },
+        });
+        return { seller: seller.domain, total: quote.totals.total.amount };
+      }),
+    );
+    expect(quotes.sort((a, b) => a.total - b.total)).toEqual([
+      { seller: "two-mail.example", total: 1760 },
+      { seller: "acmemail.example", total: 1980 },
+    ]);
+  });
+
+  it("finds AcmeMail from the homepage and verifies the selected offer", async () => {
     const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" });
     try {
       const page = await browser.newPage({ baseURL: inject("baseUrl"), viewport: { width: 390, height: 800 } });
       page.setDefaultTimeout(10_000);
-      await page.route("https://acmemail.example/.well-known/xvois-keys.json", (route) =>
+      await page.route("https://acmemail.example/.well-known/jwks.json", (route) =>
         route.fulfill({ json: keyFile(inject("sellerKey")), headers: { "Access-Control-Allow-Origin": "*" } }),
       );
       // The test server signs with its own key, which the real website of the seller does not list.
       await page.route("**/api/quotes/key?seller=acmemail.example", (route) =>
         route.fulfill({ json: { keyId: TEST_KEY_ID, from: "seller", publicKey: inject("sellerKey") } }),
       );
-      await page.goto("/");
-      const searchPage = page.waitForResponse((entry) => entry.url().endsWith("/search") && entry.request().isNavigationRequest());
-      await page.getByRole("link", { name: "Search with a budget" }).click();
-      expect((await searchPage).headers()["permissions-policy"]).toContain("microphone=(self)");
-      await page.waitForURL("**/search");
-      await page.getByLabel("What do you need?").fill("layanan email transaksional dengan anggaran Rp150.000");
+      const home = await page.goto("/");
+      expect(home?.headers()["permissions-policy"]).toContain("microphone=(self)");
+      await page.getByRole("link", { name: "Find sellers with Vois" }).click();
+      const vois = page.getByRole("dialog", { name: "Vois" });
+      await vois.getByLabel("Message Vois").fill("layanan email transaksional dengan anggaran Rp150.000");
       const response = page.waitForResponse((entry) => entry.url().endsWith("/api/search"));
-      await page.getByRole("button", { name: "Search", exact: true }).click();
+      await vois.getByRole("button", { name: "Send" }).click();
+      await page.waitForURL("**/vois");
       const output = await response;
       expect(output.ok(), await output.text()).toBe(true);
       await page.getByRole("heading", { name: "1 seller found" }).waitFor();
-      const listed = page.getByRole("region", { name: "Listed prices within your limit" });
-      await listed.getByText(/^IDR 99,000/).waitFor();
-      expect(await listed.getByText(/IDR 349,000|IDR 679,000/).count()).toBe(0);
+      expect(await page.getByRole("region", { name: "Listed prices within your limit" }).count()).toBe(0);
       // The flow that the home page shows: every offer in the budget is signed, checked here, and the best one leads on.
       const prices = page.getByRole("region", { name: "Signed prices" });
-      await prices.getByText("Best fit", { exact: true }).waitFor();
+      await prices.getByText("Lowest verified estimate", { exact: true }).waitFor();
       await prices.getByText("Verified", { exact: true }).waitFor();
-      expect(await prices.getByText("Rp99.000", { exact: true }).count()).toBe(2);
-      expect(await prices.getByRole("link", { name: "Continue with AcmeMail" }).getAttribute("href")).toBe(
-        "/agents/acmemail.example/quote?offer=offer_start",
-      );
-      const link = listed.getByRole("link", { name: /Get a signed quote for/ });
-      expect(await link.getAttribute("href")).toBe("/agents/acmemail.example/quote?offer=offer_start");
-      await link.click();
+      expect(await prices.getByText("Rp99.000", { exact: true }).count()).toBe(1);
+      const next = prices.getByRole("link", { name: "Continue with AcmeMail" });
+      expect(await next.getAttribute("href")).toBe("/agents/acmemail.example/quote?offer=offer_start");
+      expect(await prices.getByText(/Rp349\.000|Rp679\.000/).count()).toBe(0);
+      await next.click();
       await page.getByRole("heading", { name: "Get a signed quote", exact: true }).waitFor();
       await page.getByTestId("get-quote").click();
       await page.getByTestId("quote-status").getByText("Verified", { exact: true }).waitFor();
@@ -144,11 +254,12 @@ describe("comparing published sellers in Chrome", () => {
     try {
       const page = await browser.newPage({ baseURL: site.url, viewport: { width: 390, height: 800 } });
       for (const domain of domains.slice(0, 2)) {
-        await page.route(`https://${domain}/.well-known/xvois-keys.json`, async (route) =>
+        await page.route(`https://${domain}/.well-known/jwks.json`, async (route) =>
           route.fulfill({ json: await sellerKeys(site.url, domain), headers: { "Access-Control-Allow-Origin": "*" } }),
         );
       }
-      await page.goto("/");
+      await page.goto("/vois");
+      await page.getByText("Budget, billing and voice settings", { exact: true }).click();
       await page.getByRole("link", { name: "Compare email sending offers" }).click();
       await page.waitForURL("**/compare");
       await page.getByLabel("Emails needed").fill("1201");
@@ -173,13 +284,13 @@ describe("comparing published sellers in Chrome", () => {
       expect(await page.locator("body").evaluate((body) => body.scrollWidth <= innerWidth)).toBe(true);
       for (const { domain, quote } of result.firm) {
         const { keys } = await (await page.request.get(`/agents/${domain}/keys.json`)).json();
-        const publicKey = keys.find(({ keyId }: { keyId: string }) => keyId === quote.signature.keyId).publicKey;
+        const publicKey = keys.find(({ kid }: { kid: string }) => kid === quote.signature.keyId).x;
         expect(verifyQuote(quote, { publicKey, expected: { domain } }).valid).toBe(true);
       }
 
-      const keyUrl = "https://two-mail.example/.well-known/xvois-keys.json";
+      const keyUrl = "https://two-mail.example/.well-known/jwks.json";
       const published = await sellerKeys(site.url, "two-mail.example");
-      for (const keys of [published.keys.map((entry) => ({ ...entry, publicKey: key.publicKey })), []]) {
+      for (const keys of [published.keys.map((entry) => ({ ...entry, x: key.publicKey })), []]) {
         await page.route(keyUrl, async (route) =>
           route.fulfill({ json: { ...published, keys }, headers: { "Access-Control-Allow-Origin": "*" } }),
         );

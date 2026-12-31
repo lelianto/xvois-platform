@@ -61,6 +61,7 @@ const offerSearch = z.strictObject({
   offerIds: z.array(offerRequest.offerId).min(1).max(20).optional(),
   kind: offerKindSchema.optional(),
   billingUnit: billingUnitSchema.optional(),
+  currency: moneySchema.shape.currency.optional().describe("The currency of the advertised price, for example USD"),
   maxUnitPrice: moneySchema
     .extend({ amount: z.number().int().nonnegative() })
     .optional()
@@ -169,14 +170,15 @@ const words = (text: string): string[] =>
     .toLowerCase()
     .match(/[\p{L}\p{N}]+/gu) ?? [];
 
-function matchesOffer(offer: Offer, { query, offerIds, kind, billingUnit, maxUnitPrice }: z.output<typeof offerSearch>): boolean {
+function matchesOffer(offer: Offer, { query, offerIds, kind, billingUnit, currency, maxUnitPrice }: z.output<typeof offerSearch>): boolean {
   if (offerIds && !offerIds.includes(offer.id)) return false;
   if (kind && offer.kind !== kind) return false;
   if (billingUnit && offer.price.billingUnit !== billingUnit) return false;
-  if (maxUnitPrice) {
+  if (currency || maxUnitPrice) {
     // Compare an advertised unit price, including the upper end when one is published.
     const price = offer.price.amount ?? offer.price.maxAmount ?? offer.price.minAmount;
-    if (!price || price.currency !== maxUnitPrice.currency || price.amount > maxUnitPrice.amount) return false;
+    if (!price || (currency && price.currency !== currency)) return false;
+    if (maxUnitPrice && (price.currency !== maxUnitPrice.currency || price.amount > maxUnitPrice.amount)) return false;
   }
   if (!query) return true;
   const terms = words(query);
@@ -257,7 +259,7 @@ export function createSellerActions(options: SellerActionsOptions): A2aActionSet
       defineA2aAction({
         id: "search_offers",
         name: "Search approved offers",
-        description: "Find approved offers by id, keywords, kind, billing unit, or advertised maximum unit price in minor units.",
+        description: "Find approved offers by id, keywords, kind, billing unit, currency, or advertised maximum unit price in minor units.",
         tags: ["commerce", "offers"],
         examples: [JSON.stringify({ action: "search_offers", query: "bike check", kind: "service" })],
         input: SELLER_ACTION_INPUTS.search_offers,

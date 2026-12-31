@@ -64,7 +64,7 @@ const TOOLS: readonly Tool[] = [
     action: "search_offers",
     title: "Search the offers of a seller",
     description:
-      "Lists the approved offers of one seller, with prices, terms and sources. Filter by words, kind, billing unit or the most for one unit, or send only the seller to see them all. buyUrls says by offer id where a buyer goes on.",
+      "Lists the approved offers of one seller, with prices, terms and sources. Filter by words, kind, billing unit, currency, or the most for one unit. Send only the seller to see all offers. buyUrls says by offer id where a buyer goes on.",
     annotations: READ,
   },
   {

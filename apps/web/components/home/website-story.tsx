@@ -4,7 +4,6 @@ import { BadgeCheck, Bot, Check, Globe, MousePointer2 } from "lucide-react";
 import { type MotionValue, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 import { type Scene, SceneFrame, useScene, useTrack } from "@/components/home/scene";
-import { ExampleText } from "@/components/home/section";
 import { StoryStep } from "@/components/home/story";
 import { Stage } from "@/components/page-container";
 import { Badge } from "@/components/ui/badge";
@@ -40,9 +39,7 @@ function Price({ time, index }: { time: Time; index: number }) {
     >
       <m.span style={{ opacity: useTrack(time, tracks.marked) }} className="absolute inset-0 rounded-control bg-stage" />
       <span className="relative min-w-0 flex-1 truncate">{price.name}</span>
-      <span className="relative font-medium">
-        <ExampleText>{price.price}</ExampleText>
-      </span>
+      <span className="relative font-medium">{price.unit}</span>
       <m.span style={{ opacity: useTrack(time, TRACKS.data) }} className="relative size-5 rounded-full border border-line-strong">
         <m.span
           style={{ scale: useTrack(time, tracks.checked) }}
@@ -152,9 +149,7 @@ function Talk({ time }: { time: Time }) {
         className="absolute top-81 right-0 flex items-center gap-2 rounded-control bg-teal px-4 py-3 font-medium text-surface sm:right-6"
       >
         <BadgeCheck className="size-5 shrink-0" />
-        <span>
-          <ExampleText>{WEBSITE.answer}</ExampleText>
-        </span>
+        <span>{WEBSITE.answer}</span>
       </m.p>
     </>
   );
@@ -176,7 +171,7 @@ export function WebsiteStory() {
   const { phase } = WEBSITE_BEATS[scene.beat] ?? { phase: "answer" as const };
   return (
     <div className="mt-12 grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
-      <ol className="max-lg:order-last">
+      <ol data-home-card-sequence className="max-lg:order-last">
         {WEBSITE_STEPS.map(({ title, detail }, index) => (
           <StoryStep key={title} number={index + 1} done={WEBSITE_STEP_OF[phase]}>
             <h3 className="text-heading">{title}</h3>
@@ -187,7 +182,8 @@ export function WebsiteStory() {
       <SceneFrame
         scene={scene}
         className="min-w-0"
-        summary="An example. The address of a website is typed in. Its page is read, and three prices come out of it. The owner approves them. The page turns into an agent, which answers its first question with one of these prices."
+        visual="onboarding"
+        summary="A diagram of a website becoming an agent after the owner reviews and approves its listed prices."
       >
         <Stage>
           <Picture scene={scene} />

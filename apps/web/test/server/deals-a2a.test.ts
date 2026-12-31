@@ -89,8 +89,8 @@ describe("deals for other agents", () => {
     expect(data).toMatchObject({ deal: { status: "offered", price: { total: { amount: 4_320_000 } } }, agreed: false });
     expect(data.dealUrl).toBe(`${SITE}/deals/${data.token}`);
     expect(text).toMatch(/person/i);
-    const { keys } = (await agents.keys(SHOP)) as { keys: Array<{ publicKey: string }> };
-    const publicKey = keys[0]?.publicKey ?? "";
+    const { keys } = (await agents.keys(SHOP)) as { keys: Array<{ x: string }> };
+    const publicKey = keys[0]?.x ?? "";
     expect(verifyQuote(data.quote, { publicKey, now: new Date(clock.now), expected: { domain: SHOP } })).toMatchObject({ valid: true });
 
     const wrong = await send({ action: "get_deal", token: data.token, do: "accept" });

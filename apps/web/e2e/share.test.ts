@@ -8,6 +8,7 @@ const PAGES = [
   ...[
     "/",
     "/search?q=payroll",
+    "/vois?q=payroll",
     "/quote-desk",
     "/developers",
     "/privacy",
@@ -17,7 +18,7 @@ const PAGES = [
     "/sites/new",
     "/sites/acmemail.example",
   ],
-  ...["/oauth/authorize", "/checkout/return", "/demo/payment", AGENT, `${AGENT}/quote`],
+  ...["/oauth/authorize", "/checkout/return", AGENT, `${AGENT}/quote`],
 ];
 
 let browser: Browser;
@@ -73,7 +74,7 @@ it("keeps the search and the chosen offer in the address, so a copied link opens
   const page = await browser.newPage({ baseURL: baseUrl });
   await page.goto("/search");
   await page.getByLabel("What do you need?").fill("payroll & tax");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Send message" }).click();
   await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("payroll & tax");
   await page.goto(page.url());
   expect(await page.getByLabel("What do you need?").inputValue()).toBe("payroll & tax");

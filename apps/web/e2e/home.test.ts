@@ -97,6 +97,7 @@ async function linkPartner(): Promise<void> {
   });
   requests = [];
   await page.goto("/");
+  await page.locator("#agent-chat").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: /Show AcmeMail's prices/ }).waitFor();
 }
 
@@ -136,8 +137,7 @@ beforeEach(async () => {
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(message.text());
   });
-  // The page asks for this file once its scripts run.
-  await Promise.all([page.waitForResponse(/\/xvois_com\.network\.json$/), page.goto("/")]);
+  await page.goto("/");
 });
 
 afterEach(async () => {
@@ -145,7 +145,69 @@ afterEach(async () => {
 });
 
 describe("home page", () => {
-  it("shows the marked chat controls and the quote desk link, with no script or CSP errors", async () => {
+  it("reveals cards once, staggering numbered steps and honoring reduced motion", async () => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const steps = page.locator("#agents-talk [data-home-card-sequence] > li");
+    const first = steps.first();
+    await expect.poll(() => first.getAttribute("data-home-reveal")).toBe("waiting");
+    expect(await first.evaluate((card) => getComputedStyle(card).opacity)).toBe("0");
+
+    await first.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => steps.evaluateAll((cards) => cards.map((card) => card.getAttribute("data-home-reveal"))))
+      .toEqual(Array(5).fill("visible"));
+    const delays = await steps.evaluateAll((cards) => cards.map((card) => getComputedStyle(card).animationDelay));
+    expect(delays).toEqual(["0s", "0.08s", "0.16s", "0.24s", "0.32s"]);
+    await expect.poll(() => first.evaluate((card) => getComputedStyle(card).opacity)).toBe("1");
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await first.scrollIntoViewIfNeeded();
+    expect(await first.evaluate((card) => card.getAnimations().length)).toBe(0);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const example = page.locator("#where-it-fits [data-home-card]").first();
+    await expect.poll(() => example.evaluate((card) => getComputedStyle(card).opacity)).toBe("1");
+    expect(await example.evaluate((card) => getComputedStyle(card).animationName)).toBe("none");
+  });
+
+  it("greets the visitor before loading the off-screen agent chat and its network", async () => {
+    const logo = page.getByRole("banner").locator("img");
+    await expect
+      .poll(() => logo.evaluate((image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0))
+      .toBe(true);
+    expect(new URL((await logo.getAttribute("src")) ?? "", inject("baseUrl")).pathname).toBe("/_next/image");
+    await page.waitForLoadState("networkidle");
+    expect(requests.some((request) => request.url().endsWith("/xvois_com.network.json"))).toBe(false);
+
+    const network = page.waitForResponse(/\/xvois_com\.network\.json$/);
+    await page.locator("#agent-chat").scrollIntoViewIfNeeded();
+    expect((await network).ok()).toBe(true);
+    await page.locator('[data-agent-check="key"]').waitFor();
+  });
+
+  it("keeps the header borderless and close to the hero, then narrows it without moving the page", async () => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const header = page.getByRole("banner");
+    const bar = header.locator('[data-slot="page-container"]');
+    const hero = page.locator('main > [data-slot="page-container"]').first();
+    expect(await header.evaluate((node) => getComputedStyle(node).borderBottomWidth)).toBe("0px");
+    expect(await hero.evaluate((node) => getComputedStyle(node).paddingTop)).toBe("16px");
+
+    const start = await bar.boundingBox();
+    expect(start).not.toBeNull();
+    if (!start) throw new Error("The header bar is missing.");
+    const heroTop = () => hero.evaluate((node) => node.getBoundingClientRect().top + scrollY);
+    const originalTop = await heroTop();
+    await page.evaluate(() => scrollTo(0, 320));
+    await expect.poll(async () => (await bar.boundingBox())?.width ?? start.width).toBeLessThan(start.width);
+    expect(await bar.boundingBox()).toMatchObject({ y: 0, height: start.height });
+    expect(await heroTop()).toBe(originalTop);
+
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect.poll(async () => (await bar.boundingBox())?.width).toBe(start.width);
+  });
+
+  it("shows the marked chat controls and one buyer entry point, with no script or CSP errors", async () => {
     for (const mark of ["key", "key-save"]) {
       expect(await page.locator(`[data-agent-check="${mark}"]`).isVisible(), mark).toBe(true);
     }
@@ -153,10 +215,15 @@ describe("home page", () => {
     for (const mark of ["input", "send"]) await page.locator(`[data-agent-check="${mark}"]`).waitFor();
     await chat().getByRole("button", { name: "Close" }).click();
     await chat().waitFor({ state: "detached" });
-    expect(await page.getByRole("heading", { level: 1 }).textContent()).toContain("your website");
+    expect(await page.getByRole("heading", { level: 1 }).textContent()).toBe("Commerce for the Agentic Web");
     expect(await page.locator('a[href="/provider"], a[href="/actions"]').count()).toBe(0);
-    await page.getByRole("link", { name: "Get a signed quote" }).click();
-    await page.locator('a[href="/agents/acmemail.example/quote"]').click();
+    expect(await page.locator('a[href="/quote-desk"], a[href="/compare"]').count()).toBe(0);
+    await page.getByRole("link", { name: "Find sellers with Vois" }).click();
+    const vois = page.getByRole("dialog", { name: "Vois" });
+    await vois.getByLabel("Message Vois").fill("acmemail.example");
+    await vois.getByRole("button", { name: "Send" }).click();
+    await page.getByRole("heading", { name: "Vois", exact: true }).waitFor();
+    await page.getByRole("link", { name: "Get a signed quote for Start", exact: true }).click();
     await page.getByTestId("get-quote").waitFor();
     expect(problems).toEqual([]);
   });
@@ -165,19 +232,55 @@ describe("home page", () => {
     expect(requests.filter((request) => !request.url().startsWith(inject("baseUrl")))).toEqual([]);
   });
 
+  it("keeps the hero actions and budget cards readable on phones with reduced motion", async () => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    await page.setViewportSize({ width: 360, height: 740 });
+    const scene = page.locator('[data-home-visual="budget-search"]');
+    await scene.scrollIntoViewIfNeeded();
+    const heroLinks = page.locator("main > :first-child a");
+    expect(await heroLinks.allTextContents()).toEqual(["Find sellers with Vois", "Create a Seller Agent", "Connect your own Buyer Agent"]);
+    expect(await heroLinks.nth(1).getAttribute("href")).toBe("/sites/new");
+    expect(await heroLinks.nth(2).getAttribute("href")).toBe("/developers/buyer-setup");
+    const boxes = () => heroLinks.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().toJSON()));
+    const [first, second, third] = await boxes();
+    expect(first.width).toBeCloseTo(second.width, 0);
+    expect(second.width).toBeCloseTo(third.width, 0);
+    expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+    expect(third.top).toBeGreaterThanOrEqual(second.bottom);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const [primary, seller, buyer] = await boxes();
+    expect(seller.top).toBeCloseTo(buyer.top, 0);
+    expect(seller.width).toBeCloseTo(buyer.width, 0);
+    expect(primary.width).toBeGreaterThan(seller.width + buyer.width);
+    await page.setViewportSize({ width: 360, height: 740 });
+    expect(await scene.getByRole("group", { name: "Budget search scenarios" }).getByRole("button").count()).toBe(3);
+    await scene.getByRole("button", { name: "Hotel", exact: true }).click();
+    expect(await scene.getByText("Hotel B has no room available").isVisible()).toBe(true);
+    expect(await scene.getAttribute("data-moves")).toBeNull();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    expect(problems).toEqual([]);
+  });
+
   it("explains the limits of onboarding, budget search and signed quotes", async () => {
     const onboarding = page.locator("#how-it-works");
     const search = page.locator("#search");
     const quotes = page.locator("#agents-talk");
     expect(await onboarding.textContent()).toContain("add prices we could not find");
-    expect(await search.getByRole("link", { name: "Search with a budget" }).getAttribute("href")).toBe("/search");
+    expect(await page.getByRole("link", { name: "Find sellers with Vois" }).getAttribute("href")).toBe("/vois");
     expect(await search.textContent()).toContain("before separately charged tax and fees");
     expect(await quotes.textContent()).toContain("an estimate");
     const change = page.getByText("What happens when I change a price?", { exact: true });
+    const changeAnswer = page.getByText(/After XVOIS detects a price change/);
+    const stopAnswer = page.getByText(/Pause or remove it from your dashboard/);
     await change.click();
-    expect(await page.getByText(/After XVOIS detects a price change/).isVisible()).toBe(true);
+    await changeAnswer.waitFor({ state: "visible" });
     await page.getByText("Can I stop my agent?", { exact: true }).click();
-    expect(await page.getByText(/Pause or remove it from your dashboard/).isVisible()).toBe(true);
+    await stopAnswer.waitFor({ state: "visible" });
+    const priceQuestion = page.locator("#questions summary").filter({ hasText: "What happens when I change a price?" });
+    await priceQuestion.press("Enter");
+    await changeAnswer.waitFor({ state: "hidden" });
+    expect(await stopAnswer.isVisible()).toBe(true);
   });
 
   it("runs the published agent, which calls a real tool", async () => {
@@ -193,42 +296,13 @@ describe("home page", () => {
     expect(problems).toEqual([]);
   });
 
-  it("asks the agent of a seller for a price, and asks the visitor before it goes further", async () => {
-    const terms = { seller: "team-tools.example", offerId: "team_plan", quantity: 50, payment: "yearly" };
-    const deal = page.getByRole("dialog", { name: "Open the example deal?" });
-    script = [
-      { tool: "find_sellers" },
-      { tool: "price_deal", args: terms },
-      { tool: "request_deal", args: terms },
-      { text: "USD 10,200 for a year." },
-      { tool: "request_deal", args: terms },
-      { text: "Open it below." },
-    ];
-    await saveKey();
-    await ask("What would 50 users cost at the example seller?");
-    await deal.getByRole("button", { name: "Not now" }).click();
-    await page.getByTestId("agent-answer").waitFor();
-    expect(JSON.parse(String(toModel[2]?.body.messages.at(-1)?.content)).estimate.price.total).toEqual({
-      amount: 1_020_000,
-      currency: "USD",
-    });
-    expect(String(toModel[3]?.body.messages.at(-1)?.content)).toContain("You said no");
-    expect(await page.getByRole("link", { name: /Open the example deal/ }).count()).toBe(0);
-    await ask("Go on");
-    expect(await deal.textContent()).toContain("team-tools.example");
-    await deal.getByRole("button", { name: "Open example" }).click();
-    const link = page.getByRole("link", { name: /Open the example deal/ });
-    expect(await link.getAttribute("href")).toBe("/demo/deal?quantity=50&payment=yearly");
-    expect(problems).toEqual([]);
-  });
-
   it("lets the agent read the home page without the visitor's chat", async () => {
     script = [{ tool: "read_site_overview" }, { text: "It publishes prices for agents." }];
     await saveKey();
     await ask("What does XVOIS do? marker-4711");
     await page.getByTestId("agent-answer").waitFor();
     const result = String(toModel[1]?.body.messages.at(-1)?.content);
-    expect(result).toContain("XVOIS reads the public pages you already have");
+    expect(result).toContain("Commerce for the Agentic Web");
     expect(result).not.toContain("marker-4711");
   });
 
@@ -363,87 +437,65 @@ describe("home page", () => {
     expect(problems).toEqual([]);
   });
 
-  it("shows how it works from the menu, and the website there becomes an agent", async () => {
-    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "How it works" }).click();
-    const story = page.locator("#how-it-works");
-    const live = () =>
-      story.getByText("Live", { exact: true }).evaluate((element) => Number(getComputedStyle(element.parentElement ?? element).opacity));
-    await expect.poll(live, { timeout: 15_000 }).toBe(0);
-    await expect.poll(live, { timeout: 15_000 }).toBe(1);
-    expect(problems).toEqual([]);
-  });
-
-  it("plays the search again and again without moving the page, and waits while a step is open", async () => {
-    const scene = page.locator("#search [data-example]");
-    await page.locator("#search").scrollIntoViewIfNeeded();
-    await scene.evaluate((element) => element.scrollIntoView({ block: "center" }));
-    await scene.getByText("Verified").waitFor({ timeout: 20_000 });
-    const height = (await scene.boundingBox())?.height;
-    await scene.getByRole("button", { name: "Hotel", pressed: true }).waitFor({ timeout: 20_000 });
-    expect((await scene.boundingBox())?.height).toBe(height);
-    const step = scene.getByRole("button", { name: /^Read the request/ }).last();
-    await step.press("Enter");
-    expect(await scene.getByText("The sentence becomes a search and a limit.").last().isVisible()).toBe(true);
-    const clock = () => scene.getByText(/^\d+\.\d s$/).allTextContents();
-    const held = await clock();
-    await page.waitForTimeout(600);
-    expect(await clock()).toEqual(held);
-    expect(problems).toEqual([]);
-  });
-
-  it.each([
-    ["the first screen", "main [data-example]"],
-    ["how it works", "#how-it-works [data-example]"],
-    ["agents talk", "#agents-talk [data-example]"],
-    ["trust", "#trust [data-example]"],
-    ["the end", "#start [data-example]"],
-  ])("moves in %s and keeps its height", async (_name, selector) => {
-    const scene = page.locator(selector).first();
-    await scene.evaluate((element) => element.scrollIntoView({ block: "center" }));
-    await page.locator(`${selector}[data-moves]`).first().waitFor();
-    const styles = () =>
-      scene.evaluate((element) => [...element.querySelectorAll("[style]")].map((part) => part.getAttribute("style")).join());
-    const height = (await scene.boundingBox())?.height;
-    const before = await styles();
-    await page.waitForTimeout(1_200);
-    expect(await styles()).not.toBe(before);
-    expect((await scene.boundingBox())?.height).toBe(height);
-    expect(problems).toEqual([]);
-  });
-
   it("tells the whole story without scripts", async () => {
     const plain = await browser.newContext({ baseURL: inject("baseUrl"), javaScriptEnabled: false });
     try {
       const still = await plain.newPage();
       await still.goto("/");
-      expect(await still.locator("#how-it-works").getByText("Live", { exact: true }).isVisible()).toBe(true);
-      expect(await still.locator("#search").getByText("Verified").isVisible()).toBe(true);
-      expect(await still.locator("#agents-talk").getByText("Verified", { exact: true }).isVisible()).toBe(true);
+      expect(await still.getByRole("link", { name: "Find sellers with Vois" }).getAttribute("href")).toBe("/vois");
+      expect(
+        await still
+          .locator("#how-it-works")
+          .getByText(/Verify your domain/)
+          .isVisible(),
+      ).toBe(true);
+      expect(
+        await still
+          .locator("#search")
+          .getByText(/^Find sellers and check/)
+          .isVisible(),
+      ).toBe(true);
+      expect(
+        await still
+          .locator("#agents-talk")
+          .getByText(/^Vois or a connected Buyer Agent asks for an offer/)
+          .isVisible(),
+      ).toBe(true);
     } finally {
       await plain.close();
     }
   });
 
-  it("has a guide for other agents, and every request in it works", async () => {
+  it("uses seller placeholders in the developer guide and runs the filled-in requests", async () => {
     await page.getByRole("link", { name: "See the requests that agents send" }).click();
-    await page.getByRole("heading", { level: 1, name: "Connect an AI agent" }).waitFor();
-    const { agents } = (await (await context.request.get("/agents")).json()) as { agents: Array<{ domain: string }> };
+    await page.getByRole("heading", { level: 1, name: "Buyer Agent API reference" }).waitFor();
     const blocks = await page.locator("main pre").allTextContents();
     // The block for assistants holds only the address of the MCP server.
     const commands = blocks.filter((text) => text.startsWith("curl ")).flatMap((text) => text.split(/\n(?=curl )/));
-    expect(commands).toHaveLength(7);
+    expect(commands).toHaveLength(6);
+    expect(blocks.join("\n")).toContain("[the-website-url]/.well-known/jwks.json");
+    expect(commands.join("\n")).toContain("[seller-domain]");
+    expect(commands.join("\n")).not.toMatch(/acmemail\.example|harbor-mail\.com/i);
+    let seller = "";
+    let endpoint = "";
     let offerId = "";
     for (const command of commands) {
-      const path = new URL(/https?:\/\/[^\s]+/.exec(command)?.[0] ?? "").pathname;
-      if (path !== "/agents") expect(agents.map(({ domain }) => domain)).toContain(path.split("/")[2]);
-      const body = /-d '(.*)'$/s.exec(command)?.[1];
+      const filled = command.replaceAll("[seller-domain]", seller).replaceAll("[a2a-endpoint]", endpoint);
+      const path = new URL(/https?:\/\/[^\s"']+/.exec(filled)?.[0] ?? "").pathname;
+      const body = /-d '(.*)'$/s.exec(filled)?.[1];
       if (!body) {
-        expect((await context.request.get(path)).status(), command).toBe(200);
+        const response = await context.request.get(path, { headers: { Accept: "application/json" } });
+        expect(response.status(), command).toBe(200);
+        if (path === "/agents") seller = (await response.json()).agents[0].domain;
+        if (path.endsWith("/agent-card.json")) endpoint = (await response.json()).supportedInterfaces[0].url;
         continue;
       }
-      // The guide shows a budget in dollars. The seller of this test may use another currency.
       const data = JSON.parse(
-        body.replace("OFFER_ID", offerId).replace('"currency":"USD","amount":2000', '"currency":"IDR","amount":100000'),
+        body
+          .replace("[offer-id]", offerId)
+          .replace("[message-id]", crypto.randomUUID())
+          .replace("[currency]", "IDR")
+          .replace("[max-unit-price]", "100000"),
       );
       // An address of its own, so these requests do not use up what the browser visitors of the other tests may ask.
       const headers = { "A2A-Version": "1.0", "x-forwarded-for": "198.51.100.201" };
@@ -577,7 +629,7 @@ describe("chat session", () => {
     await saveKey();
     await chat().waitFor();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-    for (const name of ["Close", "What would 50 users cost at the example seller?", "Send"]) {
+    for (const name of ["Close", "Which sellers have published offers?", "Send"]) {
       const box = await chat().getByRole("button", { name }).boundingBox();
       expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 999) <= 360 && (box?.y ?? 0) + (box?.height ?? 999) <= 640, name).toBe(
         true,
@@ -692,20 +744,19 @@ describe("security headers and layout", () => {
     expect(manifest.headers()["access-control-allow-origin"]).toBe("*");
   });
 
-  it("opens the menu on a phone with the keyboard, and skips to the content", async () => {
+  it("links directly to the seller directory on a phone and skips to the content", async () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.keyboard.press("Tab");
     expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe("Skip to the content");
-    const button = page.getByRole("button", { name: "Open the menu" });
-    await button.focus();
-    await page.keyboard.press("Enter");
-    const menu = page.locator("#site-menu");
-    await menu.getByRole("link", { name: "Get a quote" }).waitFor();
-    for (const link of await menu.getByRole("link").all()) expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    await page.keyboard.press("Escape");
-    await menu.waitFor({ state: "detached" });
-    expect(await button.evaluate((element) => element === document.activeElement)).toBe(true);
-    expect(problems).toEqual([]);
+    const search = page.getByRole("navigation", { name: "Buyer navigation" }).getByRole("link", { name: "Seller directory" });
+    expect((await search.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await search.press("Enter");
+    await page.waitForURL("**/agents");
+  });
+
+  it("keeps the deal demo available and retires the payment demo", async () => {
+    expect((await context.request.get("/demo/deal")).status()).toBe(200);
+    expect((await context.request.get("/demo/payment")).status()).toBe(404);
   });
 
   it("fits phone and desktop widths, with touch targets of at least 44 pixels on a phone", async () => {

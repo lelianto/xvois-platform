@@ -1,39 +1,71 @@
 import Link from "next/link";
 import { AgentChat } from "@/components/agent-chat";
 import { AgentsStory } from "@/components/home/agents-story";
-import { DealStory } from "@/components/home/deal-story";
-import { OpenAccess } from "@/components/home/open-access";
+import { HomeCardReveal } from "@/components/home/card-reveal";
+import revealStyles from "@/components/home/card-reveal.module.css";
 import { NetworkScene, SmallNetwork } from "@/components/home/network-scene";
+import { OpenAccess } from "@/components/home/open-access";
 import { Facts, Problem, Questions, UseCases } from "@/components/home/parts";
-import { SealScene } from "@/components/home/seal-scene";
 import { SearchScene } from "@/components/home/search-scene";
 import { HomeSection } from "@/components/home/section";
 import { WebsiteStory } from "@/components/home/website-story";
 import { PageContainer } from "@/components/page-container";
 import { buttonVariants, LINE_LINK } from "@/components/ui/button";
-import { DEAL_HOME_COPY, DEAL_HOME_FACTS, HOME_COPY, HOME_FACTS } from "@/lib/plain-language";
+import { BudgetSearchLink } from "@/components/vois";
+import { DEAL_HOME_FACTS, HOME_COPY, HOME_FACTS } from "@/lib/plain-language";
+import { BUYER_SETUP } from "@/lib/site-nav";
+import { cn } from "@/lib/utils";
 
 /** `deals` is whether this deployment takes price requests. The page promises only what is switched on. */
-export function Home({ deals, compareEmail = false }: { deals: boolean; compareEmail?: boolean }) {
-  const copy = deals ? DEAL_HOME_COPY : HOME_COPY;
+export function Home({ deals }: { deals: boolean }) {
+  const copy = HOME_COPY;
+  const secondaryAction = cn(buttonVariants({ variant: "secondary" }), "h-auto min-h-11 px-3 py-2 text-center whitespace-normal");
   return (
-    <main id="main">
-      <PageContainer className="grid items-start gap-12 pt-4 pb-8 sm:pt-8 sm:pb-12 lg:grid-cols-2 lg:pt-4 lg:gap-12">
-        {/* As tall as the picture without the line below it, so the words are level with the middle of the picture. */}
-        <div className="lg:flex lg:min-h-128 lg:flex-col lg:justify-center">
+    <main id="main" className={revealStyles.cards}>
+      <HomeCardReveal />
+      <PageContainer className="grid items-center gap-8 pt-4 pb-8 sm:pt-8 sm:pb-16 lg:grid-cols-2 lg:gap-12 lg:pt-4">
+        <div className="min-w-0 max-w-bar">
           <h1 className="display text-figure">{copy.promise}</h1>
           <p className="mt-6 max-w-measure text-lead text-muted">{copy.detail}</p>
-          <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <Link href="/sites/new" className={buttonVariants()}>
-              Make an agent from your website
+          <div className="mt-8 grid gap-2 sm:grid-cols-2">
+            <div className="grid sm:col-span-2">
+              <BudgetSearchLink />
+            </div>
+            <Link href="/sites/new" className={secondaryAction}>
+              Create a Seller Agent
             </Link>
-            <a href={deals ? "#example" : "#how-it-works"} className={buttonVariants({ variant: "secondary" })}>
-              {deals ? "See an example deal" : "See how it works"}
-            </a>
+            <Link href={BUYER_SETUP.href} className={secondaryAction}>
+              Connect your own Buyer Agent
+            </Link>
           </div>
         </div>
         <NetworkScene />
       </PageContainer>
+
+      <HomeSection id="agent-roles" title="Who does each agent work for?">
+        <dl className="mt-6 grid gap-6 sm:mt-8 sm:grid-cols-3">
+          <div data-home-card>
+            <dt className="font-semibold">Vois · XVOIS’s shopping assistant</dt>
+            <dd className="mt-2 text-muted">
+              Use it as a buyer to find sellers within your budget and compare offers. You can start without setting up an agent.
+            </dd>
+          </div>
+          <div data-home-card>
+            <dt className="font-semibold">Buyer Agent · Your own assistant</dt>
+            <dd className="mt-2 text-muted">
+              If you or your team run a buying assistant, you manage that agent. Connect it to XVOIS so it can find offers for the buyer,
+              who reviews and approves the purchase.
+            </dd>
+          </div>
+          <div data-home-card>
+            <dt className="font-semibold">Seller Agent · The business’s agent</dt>
+            <dd className="mt-2 text-muted">
+              Verify your business domain to take ownership in XVOIS. Approve the offers and publish the Seller Agent so it can answer on
+              behalf of your business.
+            </dd>
+          </div>
+        </dl>
+      </HomeSection>
 
       <HomeSection
         id="problem"
@@ -46,8 +78,8 @@ export function Home({ deals, compareEmail = false }: { deals: boolean; compareE
 
       <HomeSection
         id="how-it-works"
-        title="From your website to your agent"
-        lead="Review suggestions and add prices we could not find. Verify your domain before publishing."
+        title="From your business website to your Seller Agent"
+        lead="XVOIS reads your public pages. Review suggestions and add prices we could not find. Verify your domain before publishing."
       >
         <WebsiteStory />
       </HomeSection>
@@ -57,43 +89,26 @@ export function Home({ deals, compareEmail = false }: { deals: boolean; compareE
         title="Say what you need and what you can spend"
         lead="Find sellers and check their listed prices against your budget, before separately charged tax and fees."
       >
-        <div className="mt-6 flex flex-wrap gap-2">
-          <a href="/search" className={buttonVariants()}>
-            Search with a budget
-          </a>
-          {compareEmail ? (
-            <a href="/compare" className={buttonVariants({ variant: "secondary" })}>
-              Compare email sending offers
-            </a>
-          ) : null}
-        </div>
         <SearchScene />
       </HomeSection>
 
       <HomeSection
         id="agents-talk"
-        title="Then agents talk to each other"
-        lead="A buyer’s agent gets a signed quote it can check. Missing costs make the total an estimate."
+        title="How XVOIS connects buyers and sellers"
+        lead="Vois or a connected Buyer Agent asks for an offer. The Seller Agent can return a signed quote that XVOIS verifies. Missing costs make the total an estimate. For connected checkouts, the buyer reviews the quote and pays the seller."
       >
         <AgentsStory />
         <a href="/developers" className={`mt-4 ${LINE_LINK}`}>
           See the requests that agents send
         </a>
-        <p className="mt-2">
-          <Link href="/demo/deal" className={LINE_LINK}>
-            Try an example price request as the buyer and the seller
-          </Link>
-        </p>
       </HomeSection>
 
       {deals ? (
         <HomeSection
-          id="example"
+          id="price-requests"
           title="When a buyer asks for a better price"
           lead="Buyers can ask for a discount on eligible offers. You review requests outside your rules."
-        >
-          <DealStory />
-        </HomeSection>
+        />
       ) : null}
 
       <HomeSection
@@ -106,26 +121,11 @@ export function Home({ deals, compareEmail = false }: { deals: boolean; compareE
         <OpenAccess />
       </HomeSection>
 
-      <HomeSection
-        id="agent-chat"
-        split
-        title="See it with real prices"
-        lead={
-          <>
-            <p>Ask a seller’s own agent and get a signed quote with a price that the seller approved. That needs no key.</p>
-            <p className="mt-3">To ask your own questions here, you need your own model key.</p>
-            {/* Not a Link: see quotePath. */}
-            <a href="/quote-desk" className={buttonVariants({ variant: "secondary", className: "mt-4" })}>
-              Get a signed quote
-            </a>
-          </>
-        }
-      >
+      <HomeSection id="agent-chat" split title="Ask the XVOIS agent" lead="Connect your own model key to ask questions.">
         <AgentChat />
       </HomeSection>
 
       <HomeSection id="trust" title={deals ? "You stay in control" : "Why the price can be trusted"}>
-        <SealScene />
         <Facts items={deals ? DEAL_HOME_FACTS : HOME_FACTS} />
       </HomeSection>
 
@@ -146,7 +146,7 @@ export function Home({ deals, compareEmail = false }: { deals: boolean; compareE
         >
           <div className="mt-8 flex justify-center">
             <Link href="/sites/new" className={buttonVariants()}>
-              Make your agent
+              Set up your Seller Agent
             </Link>
           </div>
           <div className="mt-12">

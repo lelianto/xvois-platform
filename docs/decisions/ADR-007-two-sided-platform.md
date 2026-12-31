@@ -4,6 +4,8 @@ Date: 2026-12-23
 Status: Accepted (direction; nothing in this record is built yet unless it says so)
 Supersedes parts of ADR-006, listed below. The rest of ADR-006 stays in force.
 
+[ADR-010](ADR-010-agent-commerce-infrastructure.md) updates the product positioning and order of work.
+
 ## Context
 
 ADR-006 placed XVOIS on the supply side only: it makes a website usable by buying agents that other companies run.

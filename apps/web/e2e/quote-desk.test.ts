@@ -1,6 +1,6 @@
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
-import { createTestKey, keyFile, LONG_OFFER_TITLE, OTHER_SELLER } from "../test/seller-fixture.js";
+import { createTestKey, keyFile, OTHER_SELLER } from "../test/seller-fixture.js";
 
 let browser: Browser;
 let context: BrowserContext;
@@ -21,7 +21,7 @@ beforeEach(async () => {
   published = keyFile(inject("sellerKey"));
   problems = [];
   context = await browser.newContext({ baseURL: inject("baseUrl") });
-  await context.route("https://acmemail.example/**", (route) =>
+  await context.route("https://acmemail.example/.well-known/jwks.json", (route) =>
     published === null
       ? route.fulfill({ status: 404, body: "Not found" })
       : route.fulfill({ json: published, headers: { "access-control-allow-origin": "*" } }),
@@ -54,54 +54,17 @@ describe("the quote desk", () => {
     expect(await at("agreement").textContent()).toContain("Nothing was ordered or charged");
   });
 
-  it("walks from a signed quote through one payment confirmation without sending a payment request", async () => {
-    await at("offer-offer_grow").click();
-    await getQuote();
-    await status("Verified");
-    await page.getByRole("link", { name: "Try demo checkout" }).click();
-    await page.getByRole("heading", { level: 1, name: "Demo checkout" }).waitFor();
-    expect(await at("demo-amount").textContent()).toContain("Rp349.000");
-
-    const writes: string[] = [];
-    page.on("request", (request) => {
-      if (!["GET", "HEAD", "OPTIONS"].includes(request.method())) writes.push(request.url());
-    });
-    await page.getByRole("button", { name: "Confirm demo payment" }).click();
-    await page.getByRole("heading", { name: "Demo payment successful" }).waitFor();
-    expect(await page.getByText("No money was charged.", { exact: true }).count()).toBeGreaterThan(0);
-    expect(writes).toEqual([]);
-    await page.getByRole("link", { name: "Back to quote" }).click();
-    await page.waitForURL("**/agents/acmemail.example/quote?offer=offer_grow");
-    expect(await at("offer-offer_grow").getAttribute("aria-pressed")).toBe("true");
-  });
-
   it("opens the exact offer from the agent answer without making the buyer pick it again", async () => {
     await page.goto("/agents/acmemail.example");
     await page.getByLabel("Your question").fill("Berapa harga paket Start?");
     await page.getByRole("button", { name: "Ask", exact: true }).click();
     const answer = page.getByTestId("site-answer");
     expect(await answer.textContent()).toContain("99,000");
-    await answer.getByRole("link", { name: "Try demo checkout" }).click();
-    await page.getByRole("heading", { level: 1, name: "Demo checkout" }).waitFor();
-    expect(await at("demo-amount").textContent()).toContain("Rp99.000");
-  });
-
-  it("shows a declined payment and lets the buyer recover on a phone", async () => {
-    await page.setViewportSize({ width: 393, height: 852 });
-    await page.goto("/demo/payment?amount=1");
-    const review = page.getByRole("heading", { name: "Review your payment" });
-    await review.waitFor();
-    expect(await review.evaluate((element) => element === document.activeElement)).toBe(false);
-    expect(await at("demo-amount").textContent()).toContain("USD 49.00");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
-    await page.getByText("Test a declined payment", { exact: true }).click();
-    await page.getByRole("checkbox", { name: "Simulate a decline" }).check();
-    await page.getByRole("button", { name: "Confirm demo payment" }).click();
-    await page.getByRole("heading", { name: "Demo payment declined" }).waitFor();
-    await page.getByRole("button", { name: "Try again" }).press("Enter");
-    await expect.poll(() => review.evaluate((element) => element === document.activeElement)).toBe(true);
-    await page.getByRole("button", { name: "Confirm demo payment" }).click();
-    await page.getByRole("heading", { name: "Demo payment successful" }).waitFor();
+    await answer.getByRole("link", { name: "Get a signed quote" }).click();
+    await page.waitForURL("**/agents/acmemail.example/quote?offer=offer_start");
+    await getQuote();
+    await status("Verified");
+    expect(await at("quote-total").textContent()).toBe("Rp99.000");
   });
 
   it("asks nothing from the seller's site before the visitor asks for a quote", async () => {
@@ -110,27 +73,6 @@ describe("the quote desk", () => {
     await page.reload();
     await at("offer-offer_grow").click();
     expect(requests.filter((url) => new URL(url).hostname === "acmemail.example")).toEqual([]);
-  });
-
-  it("shows a changed price as invalid and lets nobody agree to it", async () => {
-    await getQuote();
-    await status("Verified");
-    await page.getByText("Try to break it").click();
-    await at("tamper").click();
-    await status("Invalid");
-    expect(await at("agree").isDisabled()).toBe(true);
-    await at("tamper").click();
-    await status("Verified");
-  });
-
-  it("keeps demo checkout available for a different offer after an invalid quote", async () => {
-    published = keyFile(createTestKey().publicKey);
-    await getQuote();
-    await status("Invalid");
-    const demo = page.getByRole("link", { name: "Try demo checkout" });
-    expect(await demo.count()).toBe(0);
-    await at("offer-offer_grow").click();
-    expect(await demo.getAttribute("href", { timeout: 2_000 })).toBe("/demo/payment?seller=acmemail.example&offer=offer_grow");
   });
 
   it("lets the server refuse a price above the signed limit", async () => {
@@ -152,7 +94,7 @@ describe("the quote desk", () => {
   });
 
   it("says when the seller has withdrawn the key or publishes none", async () => {
-    published = keyFile(inject("sellerKey"), { status: "revoked" });
+    published = { keys: [] };
     await getQuote();
     await status("Invalid");
     published = null;
@@ -193,37 +135,19 @@ describe("the quote desk", () => {
 describe("another seller", () => {
   beforeEach(async () => {
     const own = await (await context.request.get(`/agents/${OTHER_SELLER}/keys.json`)).json();
-    await context.route(`https://${OTHER_SELLER}/**`, (route) =>
+    await context.route(`https://${OTHER_SELLER}/.well-known/jwks.json`, (route) =>
       route.fulfill({ json: own, headers: { "access-control-allow-origin": "*" } }),
     );
   });
 
-  it("labels the demo amount as the listed price when the signed total includes tax", async () => {
-    await page.goto(`/agents/${OTHER_SELLER}/quote?offer=offer_scale`);
-    await getQuote();
-    await status("Verified");
-    expect(await at("quote-total").textContent()).toBe("USD 21.99");
-    await page.getByRole("link", { name: "Try demo checkout" }).click();
-    await page.getByRole("heading", { name: "Review your payment" }).waitFor();
-    expect(await at("demo-amount").textContent()).toContain("USD 19.99");
-    expect(await page.getByText("Listed price", { exact: true }).isVisible()).toBe(true);
-    expect(await page.getByText("Demo total", { exact: true }).count()).toBe(0);
-  });
-
-  it("wraps an unbroken offer title inside demo checkout on a phone", async () => {
-    await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto(`/demo/payment?seller=${OTHER_SELLER}&offer=offer_scale`);
-    const title = page.getByText(LONG_OFFER_TITLE, { exact: true });
-    await title.waitFor();
-    expect(await title.evaluate((value) => value.getBoundingClientRect().right)).toBeLessThanOrEqual(320);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  });
-
   it("is reached from the home page, and its own key and currency are used", async () => {
     await page.goto("/");
-    await page.getByRole("link", { name: "Get a signed quote" }).click();
-    await page.locator(`a[href="/agents/${OTHER_SELLER}/quote"]`).click();
-    await page.waitForURL(`**/agents/${OTHER_SELLER}/quote`);
+    await page.getByRole("link", { name: "Find sellers with Vois" }).click();
+    const vois = page.getByRole("dialog", { name: "Vois" });
+    await vois.getByLabel("Message Vois").fill(OTHER_SELLER);
+    await vois.getByRole("button", { name: "Send" }).click();
+    await page.getByRole("link", { name: "Get a signed quote for Start", exact: true }).click();
+    await page.waitForURL(`**/agents/${OTHER_SELLER}/quote?offer=offer_start`);
     await getQuote();
     await status("Verified");
     expect(await at("quote-total").textContent()).toBe("USD 19.99");
@@ -238,6 +162,7 @@ describe("another seller", () => {
   it("is also reached from the page of its agent", async () => {
     await page.goto(`/agents/${OTHER_SELLER}`);
     await page.getByRole("link", { name: "Get a signed quote" }).click();
+    await page.waitForURL(`**/agents/${OTHER_SELLER}/quote`);
     await getQuote();
     await status("Verified");
   });
@@ -255,7 +180,7 @@ describe("public endpoints", () => {
     const card = await context.request.get("/.well-known/agent-card.json");
     expect(card.headers()["access-control-allow-origin"]).toBe("*");
     expect((await card.json()).skills).toHaveLength(2);
-    const keys = await context.request.get("/.well-known/xvois-keys.json");
+    const keys = await context.request.get("/.well-known/jwks.json");
     expect(keys.headers()["access-control-allow-origin"]).toBe("*");
     const answer = await context.request.post("/a2a", {
       headers: { "A2A-Version": "1.0" },
@@ -323,7 +248,7 @@ describe("buyer voice", () => {
     await page.getByRole("button", { name: "Send voice question" }).click();
     const answer = at("site-answer");
     await answer.getByText("Start costs Rp99.000.").waitFor();
-    await answer.getByRole("link", { name: "Try demo checkout" }).waitFor();
+    await answer.getByRole("link", { name: "Get a signed quote" }).waitFor();
     await page.locator('html[data-played-pcm="24000"]').waitFor({ state: "attached" });
     expect(sent).toBeGreaterThan(0);
   });
@@ -333,7 +258,14 @@ describe("buyer voice", () => {
       navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("Denied", "NotAllowedError"));
     });
     await page.goto("/agents/acmemail.example");
-    await page.getByRole("button", { name: "Use microphone" }).click();
+    const input = page.getByLabel("Your question");
+    const microphone = page.getByRole("button", { name: "Use microphone" });
+    const bounds = await input.boundingBox();
+    const buttonBounds = await microphone.boundingBox();
+    if (!bounds || !buttonBounds) throw new Error("Missing seller input or microphone");
+    expect(buttonBounds.x).toBeGreaterThanOrEqual(bounds.x + bounds.width / 2);
+    expect(buttonBounds.x + buttonBounds.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
+    await microphone.click();
     await page.getByRole("status").filter({ hasText: "Microphone access was denied." }).waitFor();
     await page.getByLabel("Your question").fill("Berapa harga paket Start?");
     await page.getByRole("button", { name: "Ask", exact: true }).click();

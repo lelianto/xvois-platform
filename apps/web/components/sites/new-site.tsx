@@ -194,7 +194,7 @@ export function NewSite({ previewId }: { previewId?: string }) {
     <FlowPage
       step={loading ? 1 : 0}
       title="Make an agent from your website"
-      lead="Enter your address and see the agent first. You do not need an account to look."
+      lead="Preview what an agent can read from your public website without creating an account."
     >
       {loading ? (
         <p role="status" className="mt-8 text-center text-muted">
@@ -220,7 +220,7 @@ export function NewSite({ previewId }: { previewId?: string }) {
             placeholder="yourshop.com"
             value={address}
             error={addressError}
-            help="XVOIS reads public pages only. Nothing goes live until you say so."
+            help="To publish, verify your domain and approve what the agent can tell buyers."
             onChange={(event) => {
               setAddress(event.target.value);
               setAddressError(null);

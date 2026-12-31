@@ -12,17 +12,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the made-up searches", () => {
+describe("the budget-search illustration", () => {
   it.each(SEARCH_EXAMPLES.map((example) => [example.id, example] as const))("%s ends with the cheapest shop that can sell", (_id, example) => {
     const winner = shopAt(example, winnerOf(example));
     expect(overBudget(example, winner)).toBe(false);
     expect(winner.full).toBeUndefined();
     for (const shop of example.shops) {
-      expect(shop.name).toMatch(/\.example$/);
       if (shop.price < winner.price) expect(shop.full).toBeTruthy();
     }
     expect(example.shops.some((shop) => overBudget(example, shop))).toBe(true);
-    expect(example.request).toContain(`$${example.limit}`);
+    expect(example.request).toContain("budget");
   });
 
   it("last 8 to 14 seconds and hold the result for 2 to 3 of them", () => {
@@ -57,14 +56,14 @@ describe("the made-up searches", () => {
 describe("the search scene", () => {
   const play = (still = false) => playScene(<SearchScene />, still);
   /** The result counts while it can be seen. One that has faded out may still be in the page for a moment. */
-  const ended = () => screen.queryAllByText("Verified").some((element) => !element.closest('[style*="opacity: 0;"]'));
+  const ended = () => screen.queryAllByText("Quote check").some((element) => !element.closest('[style*="opacity: 0;"]'));
   const shown = () => screen.getAllByRole("button", { pressed: true }).map(({ textContent }) => textContent);
 
   it("is finished in the page that the server sends", () => {
     render(<SearchScene />);
     expect(ended()).toBe(true);
     expect(screen.getByText("Check the signature")).toBeTruthy();
-    expect(screen.getByText(/^An example search\./)).toBeTruthy();
+    expect(screen.getByText(/^An illustration of budget search\./)).toBeTruthy();
   });
 
   it("starts when it is in view and goes on to the next search by itself", async () => {
@@ -104,10 +103,10 @@ describe("the search scene", () => {
     expect(ended()).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Hotel" }));
     expect(ended()).toBe(true);
-    expect(screen.getByText("hillview.example has no free room")).toBeTruthy();
+    expect(screen.getByText("Hotel B has no room available")).toBeTruthy();
     // Without motion nothing would bring the new search in, so it may not wait outside its place, and the old one is gone.
-    expect(screen.queryByText("stride.example costs the least")).toBeNull();
-    for (const name of screen.getAllByText("seaside.example")) {
+    expect(screen.queryByText("Shop A fits the budget at the lowest listed price")).toBeNull();
+    for (const name of screen.getAllByText("Hotel C")) {
       expect(name.closest('[style*="opacity: 0;"], [style*="translateY"]')).toBeNull();
     }
     await wait(20);

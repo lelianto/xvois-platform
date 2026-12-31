@@ -5,7 +5,6 @@ import Image from "next/image";
 import { AnimatePresence, type MotionValue, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 import { type Scene, SceneFrame, useScene } from "@/components/home/scene";
-import { ExampleText } from "@/components/home/section";
 import { XvoisMark } from "@/components/xvois-mark";
 import { type AgentBrand, FEW_BRANDS, INNER_BRANDS, OUTER_BRANDS } from "@/lib/agent-brands";
 import {
@@ -82,7 +81,7 @@ function Agent({ scene, ring, index, asks }: { scene: Scene; ring: Ring; index: 
           width={brand.width}
           height={brand.height}
           unoptimized
-          loading="eager"
+          loading="lazy"
           className={cn("shrink-0", brand.named && "object-cover object-left")}
           style={{ maxWidth: "none", width: brand.width, height: brand.height }}
         />
@@ -144,7 +143,7 @@ function Message({ scene, ring, index, start }: { scene: Scene; ring: Ring; inde
   );
 }
 
-function Bubble(props: { scene: Scene; ring: Ring; index: number; question: string; price: number; answered: boolean; start: number }) {
+function Bubble(props: { scene: Scene; ring: Ring; index: number; question: string; answered: boolean; start: number }) {
   const { scene, ring, index, answered, start } = props;
   const place = usePlace(scene, ring, index, () => 1);
   const x = useTransform(place.x, (value) => `calc(${value} * ${BUBBLE.x})`);
@@ -169,9 +168,7 @@ function Bubble(props: { scene: Scene; ring: Ring; index: number; question: stri
       >
         <span className={cn(layer, answered && "scale-75 opacity-0")}>{props.question}</span>
         <span className={cn(layer, !answered && "scale-75 opacity-0")}>
-          <span>
-            <ExampleText>{`$${props.price}`}</ExampleText>
-          </span>
+          <span>Signed quote</span>
           <BadgeCheck className="size-4" />
           Verified
         </span>
@@ -192,7 +189,7 @@ function Hub({ time, wave, small }: { time: MotionValue<number>; wave: (now: num
         <m.span style={{ scale, opacity }} className="block size-full rounded-full border-2 border-teal" />
       </span>
       <span className={cn("absolute flex -translate-1/2 items-center justify-center rounded-full bg-surface shadow-panel", size)}>
-        <XvoisMark width={small ? 36 : 44} />
+        <XvoisMark width={small ? 36 : 44} eager={!small} />
       </span>
     </div>
   );
@@ -220,10 +217,7 @@ export function NetworkScene() {
   const asker = askerAt(OUTER_BRANDS.length, sinceStart(scene) + start, exchange);
   const talk = EXCHANGES[scene.run]?.[exchange] ?? EXCHANGES[0]?.[0];
   return (
-    <SceneFrame
-      scene={scene}
-      summary="An example. Many AI agents move around XVOIS. One after another they send a question about a price, and each gets back a price that it can verify."
-    >
+    <SceneFrame scene={scene} visual="network" summary="A diagram of agents asking XVOIS for signed quotes.">
       <div
         aria-hidden="true"
         className="relative h-96 overflow-clip rounded-panel bg-stage [--r:min(10rem,50cqw_-_1.375rem)] [--towards:38px] [container-type:inline-size] sm:h-128 sm:rounded-stage sm:[--r:min(13rem,50cqw_-_1.75rem)] sm:[--towards:44px]"
@@ -266,7 +260,6 @@ export function NetworkScene() {
           ) : null}
         </AnimatePresence>
       </div>
-      <p className="mt-3 px-4 text-note font-medium">Made for many kinds of AI agents</p>
     </SceneFrame>
   );
 }
@@ -278,7 +271,7 @@ const SMALL_RUNS = [[{ ms: NETWORK_ROUND_MS }]];
 export function SmallNetwork() {
   const scene = useScene(SMALL_RUNS);
   return (
-    <SceneFrame scene={scene} summary="AI agents move around XVOIS. Questions go in, and prices come out.">
+    <SceneFrame scene={scene} visual="onboarding-network" summary="AI agents move around XVOIS. Questions go in, and prices come out.">
       <div aria-hidden="true" className="relative h-72 overflow-clip rounded-panel bg-stage [--r:7rem] sm:rounded-stage">
         <Line ring={FEW} />
         {/* Wider rings that run out of the picture. */}

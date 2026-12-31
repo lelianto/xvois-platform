@@ -1,10 +1,13 @@
+import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { MemoryStore } from "@xvois/store";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSellerAgents } from "../../lib/server/agents.js";
 import { createCommerce } from "../../lib/server/commerce.js";
-import { createCommerceHttp, type CommerceHttp } from "../../lib/server/http.js";
+import { createBuyerCheckouts } from "../../lib/server/buyer-checkout.js";
+import { createCommerceHttp, type CommerceHttp, type CommerceHttpOptions } from "../../lib/server/http.js";
 import { createSellerDirectory } from "../../lib/server/sellers.js";
 import { createTestKey, TEST_KEY_ID, writeSellerFixture } from "../seller-fixture.js";
 
@@ -25,7 +28,11 @@ beforeEach(() => {
   http = setup(createTestKey().privateKey);
 });
 
-function setup(signingKey?: string, readKey?: () => Promise<string | false | undefined>): CommerceHttp {
+function setup(
+  signingKey?: string,
+  readKey?: () => Promise<string | false | undefined>,
+  buyer?: Pick<CommerceHttpOptions, "buyerCheckout" | "buyerCheckoutClients">,
+): CommerceHttp {
   const siteUrl = "https://xvois.com";
   const sellers = createSellerDirectory({
     fixed: [{ domain: "acmemail.example", dir }],
@@ -40,6 +47,7 @@ function setup(signingKey?: string, readKey?: () => Promise<string | false | und
     ...(readKey ? { readKey } : {}),
     now: () => now,
     onError: (error) => logged.push(error),
+    ...buyer,
   });
 }
 
@@ -50,6 +58,59 @@ const post = (path: string, body: unknown, headers: Record<string, string> = {})
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 const START = { seller: "acmemail.example", offerId: "offer_start" };
+
+it("returns the same A2A human approval link only to a registered Buyer Agent with a valid quote", async () => {
+  now = Date.now();
+  const key = createTestKey();
+  const token = "fixture-agent-token-used-only-for-this-test";
+  const buyerCheckout = createBuyerCheckouts(new MemoryStore());
+  const api = setup(key.privateKey, async () => key.publicKey, {
+    buyerCheckout,
+    buyerCheckoutClients: JSON.stringify({
+      "buyer-agent": { tokenHash: createHash("sha256").update(token).digest("hex"), sellers: [START.seller] },
+    }),
+  });
+  vi.stubEnv(
+    "XVOIS_UCP_PARTNERS",
+    JSON.stringify({
+      [START.seller]: { endpoint: `https://${START.seller}/ucp`, key: token, offer: START.offerId },
+    }),
+  );
+  try {
+    const { quote } = await (await api.quote(post("/api/quotes", START))).json();
+    const ask = (authorization?: string) =>
+      api.a2a(
+        post(
+          "/a2a",
+          {
+            jsonrpc: "2.0",
+            id: "rpc",
+            method: "SendMessage",
+            params: {
+              message: {
+                messageId: "approval-request",
+                role: "ROLE_USER",
+                parts: [{ data: { action: "prepare_checkout", seller: START.seller, quote } }],
+              },
+            },
+          },
+          { "A2A-Version": "1.0", ...(authorization && { authorization }) },
+        ),
+      );
+    expect((await ask()).status).toBe(401);
+    const response = await ask(`Bearer ${token}`);
+    expect(response.status).toBe(200);
+    const first = await response.json();
+    const data = first.result.message.parts.find((part: { data?: unknown }) => part.data).data;
+    const url = new URL(data.approvalUrl);
+    expect(url.pathname).toBe("/checkout/approve");
+    const repeat = await (await ask(`Bearer ${token}`)).json();
+    expect(repeat.result.message.parts).toEqual(first.result.message.parts);
+    expect(await buyerCheckout.read(url.searchParams.get("id") ?? "")).toMatchObject({ buyerAgent: "buyer-agent", seller: START.seller });
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
 
 describe("POST /api/quotes", () => {
   it("answers any site with a signed quote that is not stored by caches", async () => {

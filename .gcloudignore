@@ -19,5 +19,6 @@ coverage/
 .cursor/
 .windsurf/
 out/
+output/
 docs/
 fixtures/

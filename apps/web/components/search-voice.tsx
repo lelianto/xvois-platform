@@ -1,9 +1,11 @@
 "use client";
 
 import { Mic, Square } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import type { SearchVoiceLanguage } from "@/lib/search-transcript";
+import { cn } from "@/lib/utils";
 
 interface Recognition {
   lang: string;
@@ -21,19 +23,23 @@ type SpeechWindow = Window & {
   webkitSpeechRecognition?: new () => Recognition;
 };
 
-export function SearchVoice({
+export function VoiceField({
   onTranscript,
-  disabled,
+  voiceDisabled,
   language,
-}: {
+  confirmation,
+  ...field
+}: ComponentProps<typeof Field> & {
   onTranscript: (text: string) => void;
-  disabled: boolean;
+  voiceDisabled?: boolean;
   language: SearchVoiceLanguage;
+  confirmation: string;
 }) {
   const [recording, setRecording] = useState(false);
   const [status, setStatus] = useState("");
   const active = useRef<Recognition | null>(null);
   const timer = useRef(0);
+  const noticeId = useId();
   const languageName = language === "id-ID" ? "Indonesian" : "English";
 
   useEffect(() => {
@@ -74,7 +80,7 @@ export function SearchVoice({
       if (!transcript) return;
       heard = true;
       onTranscript(transcript);
-      setStatus("Review the words and budget, then press Search.");
+      setStatus(confirmation);
     };
     recognition.onerror = ({ error }) => {
       if (active.current !== recognition) return;
@@ -108,22 +114,28 @@ export function SearchVoice({
 
   return (
     <div>
-      <Button
-        type="button"
-        variant="secondary"
-        size="sm"
-        onClick={record}
-        disabled={(disabled && !recording) || status === "Transcribing…"}
-        aria-describedby="voice-help"
-      >
-        {recording ? <Square aria-hidden="true" className="size-4" /> : <Mic aria-hidden="true" className="size-4" />}
-        {recording ? "Stop voice" : "Use voice"}
-      </Button>
-      <p id="voice-help" className="mt-2 text-note text-muted">
-        Speak {languageName}. Your browser may send audio to its speech service.
-      </p>
+      <Field
+        {...field}
+        trailingAction={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={cn("absolute inset-y-0 right-0 rounded-control sm:size-11", recording && "bg-teal-tint text-teal-ink")}
+            onClick={record}
+            disabled={(voiceDisabled && !recording) || status === "Transcribing…"}
+            aria-label={recording ? "Stop voice" : "Use voice"}
+            aria-describedby={noticeId}
+          >
+            {recording ? <Square aria-hidden="true" className="size-4" /> : <Mic aria-hidden="true" className="size-4" />}
+          </Button>
+        }
+      />
       <p role="status" className={status ? "mt-2 text-note text-muted" : "sr-only"}>
         {status}
+      </p>
+      <p id={noticeId} className={status ? "sr-only" : "mt-2 text-note text-muted"}>
+        Voice typing may send audio to your browser’s speech service.
       </p>
     </div>
   );

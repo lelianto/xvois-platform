@@ -1,7 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChatScreen } from "@/components/chat-screen";
 import { useDealConsent } from "@/components/deal-consent";
 import { type ModelChoice, ModelKeyForm } from "@/components/model-key-form";
 import { PartnerPrices, type ReadPartner, usePartnerAccess } from "@/components/partner-access";
@@ -10,13 +10,22 @@ import { Notice } from "@/components/ui/notice";
 import { refusedKey } from "@/lib/agent/key-check";
 import { AgentError, type PartnerRef } from "@/lib/agent/network";
 import { PROVIDERS } from "@/lib/agent/providers";
-import { loadSiteAgent, type SiteAgent } from "@/lib/agent/site";
+import type { SiteAgent } from "@/lib/agent/site";
+
+const ChatScreen = dynamic(() => import("@/components/chat-screen").then(({ ChatScreen }) => ChatScreen), {
+  loading: () => (
+    <p role="status" className="p-4 text-note text-muted">
+      Opening chat…
+    </p>
+  ),
+});
 
 /** Real prices of a partner without a key, and the start of a chat with the visitor's own model key. */
 export function AgentChat() {
   // The key lives in this ref only: not in state, the page, storage, an address or a log.
   const keyRef = useRef("");
   const cardRef = useRef<HTMLElement>(null);
+  const pendingAgent = useRef<Promise<SiteAgent> | null>(null);
   const [choice, setChoice] = useState<ModelChoice>({ provider: "deepseek", model: PROVIDERS.deepseek.models[0] });
   const [chatting, setChatting] = useState(false);
   const [site, setSite] = useState<SiteAgent | null>(null);
@@ -26,23 +35,49 @@ export function AgentChat() {
   const partners = usePartnerAccess();
   const { askVisitor, question } = useDealConsent();
 
+  const readAgent = useCallback(() => {
+    pendingAgent.current ??= import("@/lib/agent/site")
+      .then(({ loadSiteAgent }) => loadSiteAgent({ askVisitor }))
+      .catch((error: unknown) => {
+        pendingAgent.current = null;
+        throw error;
+      });
+    return pendingAgent.current;
+  }, [askVisitor]);
+
   const loadAgent = useCallback(async (): Promise<SiteAgent> => {
-    if (site) return site;
-    const loaded = await loadSiteAgent({ askVisitor });
+    const loaded = await readAgent();
     setSite(loaded);
     return loaded;
-  }, [site, askVisitor]);
+  }, [readAgent]);
 
   useEffect(() => {
     let left = false;
-    loadSiteAgent({ askVisitor }).then(
-      (loaded) => left || setSite(loaded),
-      () => left || setProblem("This site's agent files could not be loaded. Reload the page, then try again."),
-    );
+    const start = () => {
+      void readAgent().then(
+        (loaded) => left || setSite(loaded),
+        () => left || setProblem("This site's agent files could not be loaded. Reload the page, then try again."),
+      );
+    };
+    const card = cardRef.current;
+    const observer =
+      card && typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
+              observer?.disconnect();
+              start();
+            },
+            { rootMargin: "240px 0px" },
+          )
+        : undefined;
+    if (observer && card) observer.observe(card);
+    else start();
     return () => {
       left = true;
+      observer?.disconnect();
     };
-  }, [askVisitor]);
+  }, [readAgent]);
 
   async function showPrices(ref: PartnerRef) {
     setProblem(null);
@@ -68,7 +103,16 @@ export function AgentChat() {
   const unread = (site?.partners ?? []).filter((partner) => !shown.some(({ ref }) => ref.url === partner.url));
 
   return (
-    <section ref={cardRef} data-agent-chat aria-labelledby="agent-chat-title" className="rounded-panel bg-surface shadow-panel">
+    <section
+      ref={cardRef}
+      data-agent-chat
+      data-home-card
+      aria-labelledby="agent-chat-title"
+      onFocus={() => {
+        if (!site) void loadAgent().catch(() => undefined);
+      }}
+      className="rounded-panel bg-surface shadow-panel"
+    >
       {shown.length > 0 || problem || unread.length > 0 ? (
         <div className="space-y-4 p-4 sm:p-6">
           {shown.map((partner) => (
